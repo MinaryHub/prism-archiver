@@ -1,0 +1,26 @@
+[package]
+name = "prism_archiver_core"
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "PRISM Archiver core multi-format archive engine (.prism / .prsm / .zip), AES-256-GCM encryption, C FFI, and CLI"
+
+[lib]
+name = "prism_archiver_ffi"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "prism-archiver-cli"
+path = "src/bin/cli.rs"
+
+[dependencies]
+prism-codec = { path = "../prism_codec" }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+aes-gcm = "0.10"
+pbkdf2 = { version = "0.12", features = ["simple"] }
+sha2 = "0.10"
+hmac = "0.12"
+getrandom = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

@@ -1,0 +1,12 @@
+[package]
+name = "prism-codec"
+version = "1.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/MinaryHub/PRISM"
+description = "PRISM: Predictive Structural & Multi-Context Mixing Lossless Compression Engine (vendored from MinaryHub/PRISM v1.1.0)"
+
+[lib]
+name = "prism_codec"
+path = "src/lib.rs"
+crate-type = ["rlib"]

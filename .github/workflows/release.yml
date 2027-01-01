@@ -1,0 +1,340 @@
+name: Build & Release PRISM Archiver (Windows · Linux · Android)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag to publish (e.g. v1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  meta:
+    name: Resolve Version & Test Rust Core
+    runs-on: ubuntu-latest
+    outputs:
+      ver: ${{ steps.ver.outputs.ver }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        shell: bash
+        run: |
+          VER="$(awk '/^version:/{print $2; exit}' pubspec.yaml | cut -d'+' -f1)"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Detected version: ${VER}"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+      - name: Run Rust unit & integration tests (prism-codec + prism_archiver_core)
+        run: cargo test --manifest-path native/Cargo.toml --release
+
+  build-windows:
+    name: Build Windows x64 Installer (.exe & Portable .zip)
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+          key: win-x64
+
+      - name: Build Rust FFI DLL & CLI (Windows x64)
+        run: cargo build --manifest-path native/Cargo.toml --release
+
+      - name: Ensure unzip is available for flutter-action
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build Flutter Windows release
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Bundle native DLL & CLI into Windows Release directory
+        shell: pwsh
+        run: |
+          Copy-Item "native\target\release\prism_archiver_ffi.dll" "build\windows\x64\runner\Release\"
+          Copy-Item "native\target\release\prism-archiver-cli.exe" "build\windows\x64\runner\Release\"
+          Test-Path "build\windows\x64\runner\Release\prism_archiver_ffi.dll"
+          Test-Path "build\windows\x64\runner\Release\prism-archiver-cli.exe"
+
+      - name: Build Windows Setup Installer (.exe via Inno Setup 6) & Portable .zip
+        shell: pwsh
+        env:
+          VER: ${{ needs.meta.outputs.ver }}
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) {
+              $iscc = $cmd.Source
+            } else {
+              choco install innosetup -y --no-progress
+              $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            }
+          }
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $baseName = "PRISM-Archiver-$($env:VER)-windows-x64-setup"
+          & $iscc "/DAppVersion=$($env:VER)" "/DOutputBaseFilename=$baseName" "windows\installer\prism_archiver.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "build\windows\installer\$baseName.exe" "dist\$baseName.exe"
+
+          Compress-Archive -Force `
+            -Path "build\windows\x64\runner\Release\*" `
+            -DestinationPath "dist\PRISM-Archiver-$($env:VER)-windows-x64-portable.zip"
+          Get-ChildItem dist\
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/*
+
+  build-linux:
+    name: Build Linux x64 (.deb, .AppImage & .tar.gz)
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+          key: linux-x64
+
+      - name: Install GTK3 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev clang cmake pkg-config file
+
+      - name: Build Rust FFI .so & CLI (Linux x86_64)
+        run: cargo build --manifest-path native/Cargo.toml --release
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze, test, and build Flutter Linux release
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build linux --release
+
+      - name: Bundle native .so and package .deb, .AppImage, .tar.gz
+        env:
+          VER: ${{ needs.meta.outputs.ver }}
+        run: |
+          mkdir -p dist
+          cp native/target/release/libprism_archiver_ffi.so build/linux/x64/release/bundle/lib/
+          test -s build/linux/x64/release/bundle/lib/libprism_archiver_ffi.so
+
+          chmod +x scripts/package_linux_deb.sh scripts/package_linux_appimage.sh
+          scripts/package_linux_deb.sh \
+            "${VER}" \
+            build/linux/x64/release/bundle \
+            native/target/release/prism-archiver-cli \
+            "dist/PRISM-Archiver-${VER}-linux-amd64.deb"
+
+          curl -fSL -o /tmp/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x /tmp/appimagetool
+          scripts/package_linux_appimage.sh \
+            "${VER}" \
+            build/linux/x64/release/bundle \
+            native/target/release/prism-archiver-cli \
+            "dist/PRISM-Archiver-${VER}-linux-x86_64.AppImage" \
+            /tmp/appimagetool
+
+          cp native/target/release/prism-archiver-cli build/linux/x64/release/bundle/
+          tar -czf "dist/PRISM-Archiver-${VER}-linux-x86_64.tar.gz" -C build/linux/x64/release/bundle .
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: dist/*
+
+  build-android:
+    name: Build Android Release APK (arm64-v8a + x86_64 Rust FFI)
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+          key: android-ndk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cross-compile Rust FFI for Android arm64-v8a & x86_64
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          NDK_ROOT="$(find "${SDK_ROOT}/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$NDK_ROOT" ]; then
+            yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" >/dev/null
+            NDK_ROOT="${SDK_ROOT}/ndk/27.0.12077973"
+          fi
+          echo "Using Android NDK: ${NDK_ROOT}"
+          TOOLCHAIN="${NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="${TOOLCHAIN}/aarch64-linux-android24-clang"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="${TOOLCHAIN}/x86_64-linux-android24-clang"
+
+          cargo build --manifest-path native/Cargo.toml --release --lib --target aarch64-linux-android
+          cargo build --manifest-path native/Cargo.toml --release --lib --target x86_64-linux-android
+
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+          cp native/target/aarch64-linux-android/release/libprism_archiver_ffi.so \
+            android/app/src/main/jniLibs/arm64-v8a/libprism_archiver_ffi.so
+          cp native/target/x86_64-linux-android/release/libprism_archiver_ffi.so \
+            android/app/src/main/jniLibs/x86_64/libprism_archiver_ffi.so
+
+          test -s android/app/src/main/jniLibs/arm64-v8a/libprism_archiver_ffi.so
+          test -s android/app/src/main/jniLibs/x86_64/libprism_archiver_ffi.so
+          ls -lh android/app/src/main/jniLibs/*/libprism_archiver_ffi.so
+
+      - name: Prepare Android release signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/release.jks" >> "$GITHUB_ENV"
+            echo "Decoded permanent release keystore."
+          else
+            keytool -genkeypair -v \
+              -keystore android/app/release.jks \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias prism-release \
+              -storepass prismRelease2027 \
+              -keypass prismRelease2027 \
+              -dname "CN=MinaryHub PRISM Archiver, O=MinaryHub, C=KR"
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_STORE_PASSWORD=prismRelease2027" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=prism-release" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=prismRelease2027" >> "$GITHUB_ENV"
+            echo "Generated self-signed release keystore."
+          fi
+
+      - name: Build & verify signed Android Release APK
+        env:
+          VER: ${{ needs.meta.outputs.ver }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD || env.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || env.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || env.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter pub get
+          flutter build apk --release
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/PRISM-Archiver-${VER}-android.apk"
+
+          # Verify APK includes our native .so libraries & valid V1/V2/V3 signature
+          unzip -l "dist/PRISM-Archiver-${VER}-android.apk" | grep "libprism_archiver_ffi.so"
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "dist/PRISM-Archiver-${VER}-android.apk"
+          fi
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-android
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release (Windows · Linux · Android)
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    needs: [ meta, build-windows, build-linux, build-android ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect release installers & compute SHA256SUMS
+        run: |
+          mkdir -p release-dist
+          cp artifacts/dist-windows/* release-dist/
+          cp artifacts/dist-linux/* release-dist/
+          cp artifacts/dist-android/* release-dist/
+          (cd release-dist && sha256sum PRISM-Archiver-* > SHA256SUMS.txt)
+          ls -lh release-dist/
+          cat release-dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          VER: ${{ needs.meta.outputs.ver }}
+        run: |
+          cat > release_notes.md <<EOF
+          # PRISM Archiver (PRISM 압축) ${TAG}
+
+          차세대 무손실 압축 엔진 **[MinaryHub/PRISM](https://github.com/MinaryHub/PRISM)** (\`prism-codec v1.1.0\`) 기반 크로스플랫폼 압축·풀기 프로그램입니다.
+
+          ## OS별 설치파일 다운로드
+
+          | 플랫폼 | 파일명 | 설치 및 실행 방법 |
+          |---|---|---|
+          | **Windows (x64 설치형)** | \`PRISM-Archiver-${VER}-windows-x64-setup.exe\` | 실행하여 설치 (\`.prism\` · \`.prsm\` 파일 연결 및 바탕화면/시작메뉴 아이콘 자동 등록) |
+          | **Windows (x64 무설치)** | \`PRISM-Archiver-${VER}-windows-x64-portable.zip\` | 압축 해제 후 \`prism_archiver.exe\` 바로 실행 (\`prism-archiver-cli.exe\` 포함) |
+          | **Linux (Ubuntu/Debian)** | \`PRISM-Archiver-${VER}-linux-amd64.deb\` | \`sudo apt install ./PRISM-Archiver-${VER}-linux-amd64.deb\` (\`prism-archiver\` & \`prism-archiver-cli\`) |
+          | **Linux (범용 실행형)** | \`PRISM-Archiver-${VER}-linux-x86_64.AppImage\` | \`chmod +x PRISM-Archiver-${VER}-linux-x86_64.AppImage && ./PRISM-Archiver-${VER}-linux-x86_64.AppImage\` |
+          | **Linux (포터블 tar.gz)** | \`PRISM-Archiver-${VER}-linux-x86_64.tar.gz\` | 압축 해제 후 \`./prism_archiver\` 실행 |
+          | **Android (ARM64 / x86_64)** | \`PRISM-Archiver-${VER}-android.apk\` | APK 파일 설치 (Android 7.0+ / 네이티브 Rust PRISM 엔진 내장) |
+
+          ## 주요 기능
+          - **다중 파일·폴더 아카이브 (\`.prism\`)**: 솔리드(Solid) 압축 모드 및 파일별 독립 압축 모드 지원
+          - **단일 파일 스트림 (\`.prsm\`)**: \`MinaryHub/PRISM\` v1.1.0 SDK·CLI와 100% 비트 호환
+          - **표준 \`.zip\` 압축 및 해제**: 기존 ZIP 파일 생성·목록 탐색·선택 해제·CRC32 검증
+          - **AES-256-GCM 암호화**: PBKDF2-HMAC-SHA256 (200,000 iterations) 기반 파일 목록+데이터 전체 암호화 및 변조 차단
+          - **PRISM 블록 인스펙터 & 실시간 벤치마크**: 블록별 ASTD 변환·CM-ARC/LZ-rANS 백엔드·BPB 시각화 및 PRISM vs ZIP 성능 비교
+          - **보안 무결성**: Zip-Slip(\`../\`) 경로 탈출 차단 + 파일별 CRC32 + PRISM 64-bit 프레임 해시 검증
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-dist/* --clobber
+            gh release edit "${TAG}" --notes-file release_notes.md
+          else
+            gh release create "${TAG}" release-dist/* \
+              --title "PRISM Archiver ${TAG} (Windows · Linux · Android)" \
+              --latest \
+              --notes-file release_notes.md
+          fi
