@@ -82,6 +82,18 @@ SHOT_COPY = {
             "원클릭 버전관리",
         ),
     },
+    "06-light-theme.png": {
+        "en": (
+            "Obsidian Dark & Alabaster Light",
+            "Switch seamlessly between high-contrast Dark and crisp Light minimalist workspaces",
+            "DUAL MINIMAL THEME",
+        ),
+        "ko": (
+            "다크 & 라이트 듀얼 미니멀 테마",
+            "작업 환경에 맞춰 옵시디언 다크와 알라바스터 라이트 테마를 즉시 전환",
+            "옵시디언 · 알라바스터",
+        ),
+    },
 }
 
 PROFILES = [
@@ -141,24 +153,58 @@ def compose_store_shot_html(
     width: int,
     height: int,
     is_phone: bool,
+    is_light_shot: bool = False,
 ) -> str:
     if is_phone:
-        pad_x = 58
-        header_h = 310
-        title_px = 48
-        sub_px = 25
-        badge_px = 19
-        frame_radius = 40
-        frame_border = 6
+        # Exact 9:16 aspect-locked phone frame (855 / 1520 == 9 / 16) -> 0px crop
+        frame_w = 855
+        frame_h = 1520
+        pad_top = 44
+        header_h = 290
+        stage_mt = 18
+        pad_bottom = 48
+        pad_x = 56
+        title_px = 46
+        sub_px = 24
+        badge_px = 18
+        icon_px = 46
+        frame_radius = 38
+        frame_border = 5
+        header_width_css = "100%"
+        header_gap = 12
+        badge_pad = "7px 16px"
+        spec_w = 44
     else:
         scale = width / 1920.0
-        pad_x = int(76 * scale)
-        header_h = int(164 * scale)
-        title_px = int(40 * scale)
-        sub_px = int(20 * scale)
-        badge_px = int(14 * scale)
-        frame_radius = int(18 * scale)
+        # Exact 0.80x aspect-locked desktop/tablet frame -> 0px crop
+        frame_w = int(round(width * 0.80))
+        frame_h = int(round(height * 0.80))
+        rem_h = height - frame_h
+        pad_top = int(rem_h * 0.12)
+        pad_bottom = int(rem_h * 0.11)
+        stage_mt = int(rem_h * 0.06)
+        header_h = rem_h - pad_top - pad_bottom - stage_mt
+        pad_x = 0
+        title_px = int(38 * scale)
+        sub_px = int(19 * scale)
+        badge_px = int(13 * scale)
+        icon_px = int(38 * scale)
+        frame_radius = int(16 * scale)
         frame_border = max(2, int(3 * scale))
+        header_width_css = f"{frame_w}px"
+        header_gap = max(6, int(8 * scale))
+        badge_pad = f"{int(4 * scale)}px {int(13 * scale)}px"
+        spec_w = int(40 * scale)
+
+    frame_bg = "#F6F7FB" if is_light_shot else "#090B10"
+    frame_border_color = (
+        "rgba(226, 232, 240, 0.55)" if is_light_shot else "rgba(148, 163, 184, 0.34)"
+    )
+    frame_shadow = (
+        "0 30px 90px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.35)"
+        if is_light_shot
+        else "0 30px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.22)"
+    )
 
     return f"""<!doctype html>
 <html>
@@ -175,66 +221,69 @@ html, body {{
 .wrap {{
   width: 100%; height: 100%;
   display: flex; flex-direction: column;
-  padding: {'52px' if is_phone else f'{int(28 * (width/1920.0))}px'} {pad_x}px {'48px' if is_phone else f'{int(32 * (width/1920.0))}px'};
+  align-items: center;
+  padding: {pad_top}px {pad_x}px {pad_bottom}px;
 }}
 .header {{
+  width: {header_width_css};
   height: {header_h}px;
+  margin: 0 auto;
   display: flex; flex-direction: column;
   justify-content: center;
   align-items: {'center' if is_phone else 'flex-start'};
   text-align: {'center' if is_phone else 'left'};
-  gap: {'14px' if is_phone else f'{int(10 * (width/1920.0))}px'};
+  gap: {header_gap}px;
 }}
 .top-row {{
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: 12px;
 }}
 .app-icon {{
-  width: {'50px' if is_phone else f'{int(42 * (width/1920.0))}px'};
-  height: {'50px' if is_phone else f'{int(42 * (width/1920.0))}px'};
-  border-radius: 11px;
+  width: {icon_px}px;
+  height: {icon_px}px;
+  border-radius: 10px;
   box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
 }}
 .badge {{
-  font-size: {badge_px}px; font-weight: 700; letter-spacing: 1.6px;
-  padding: {'7px 16px' if is_phone else f'{int(5*(width/1920.0))}px {int(14*(width/1920.0))}px'};
+  font-size: {badge_px}px; font-weight: 700; letter-spacing: 1.5px;
+  padding: {badge_pad};
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.16);
   border: 1px solid rgba(56, 189, 248, 0.45);
   color: #7DD3FC;
 }}
 .title {{
-  font-size: {title_px}px; font-weight: 800; line-height: 1.18;
+  font-size: {title_px}px; font-weight: 800; line-height: 1.16;
   letter-spacing: -0.5px;
   background: linear-gradient(90deg, #FFFFFF 0%, #BAE6FD 65%, #C4B5FD 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }}
 .subtitle {{
-  font-size: {sub_px}px; font-weight: 500; line-height: 1.4;
+  font-size: {sub_px}px; font-weight: 500; line-height: 1.38;
   color: #CBD5E1;
-  max-width: {'940px' if is_phone else '95%'};
+  max-width: {'920px' if is_phone else '100%'};
 }}
 .spectrum {{
-  display: flex; gap: 6px; margin-top: 2px;
+  display: flex; gap: 6px; margin-top: 1px;
 }}
 .spectrum span {{
-  display: block; height: 4px; width: {'44px' if is_phone else f'{int(42*(width/1920.0))}px'}; border-radius: 2px;
+  display: block; height: 4px; width: {spec_w}px; border-radius: 2px;
 }}
 .stage {{
-  flex: 1; min-height: 0;
+  width: 100%;
   display: flex; align-items: center; justify-content: center;
-  margin-top: {'24px' if is_phone else f'{int(14 * (width/1920.0))}px'};
+  margin-top: {stage_mt}px;
 }}
 .frame {{
-  width: 100%; height: 100%;
+  width: {frame_w}px; height: {frame_h}px;
   border-radius: {frame_radius}px;
-  border: {frame_border}px solid rgba(148, 163, 184, 0.34);
-  background: #0B1120;
+  border: {frame_border}px solid {frame_border_color};
+  background: {frame_bg};
   overflow: hidden;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.22);
+  box-shadow: {frame_shadow};
   display: flex; align-items: center; justify-content: center;
 }}
 .frame img {{
-  width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;
+  width: 100%; height: 100%; object-fit: fill; display: block;
 }}
 </style>
 </head>
@@ -269,19 +318,20 @@ html, body {{
 def compose_feature_graphic_html(
     *,
     icon_uri: str,
-    preview_uri: str,
+    dark_preview_uri: str,
+    light_preview_uri: str,
     korean: bool,
 ) -> str:
     if korean:
         eyebrow = "MINARYHUB · 차세대 무손실 압축 프로그램"
         title = "PRISM 압축"
         tagline = "더 작게, 100% 무손실로, 안전하게."
-        chips = [".prism 솔리드", "AES-256-GCM", ".prsm / .zip", "Win · Linux · Android"]
+        chips = [".prism 솔리드", "AES-256-GCM", "다크 · 라이트 UI", "Win · Linux · Android"]
     else:
         eyebrow = "MINARYHUB · NEXT-GEN LOSSLESS ARCHIVER"
         title = "PRISM Archiver"
         tagline = "Smaller Archives. 100% Bit-Exact. Encrypted."
-        chips = [".prism Solid", "AES-256-GCM", ".prsm / .zip", "Win · Linux · Android"]
+        chips = [".prism Solid", "AES-256-GCM", "Dark & Light UI", "Win · Linux · Android"]
 
     chips_html = "".join(f'<span class="chip">{c}</span>' for c in chips)
     return f"""<!doctype html>
@@ -299,58 +349,73 @@ html, body {{
 .container {{
   width: 1024px; height: 500px;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 42px 46px; gap: 34px; position: relative;
+  padding: 40px 44px; gap: 24px; position: relative;
 }}
 .glow {{
-  position: absolute; right: -60px; top: -80px; width: 520px; height: 520px;
+  position: absolute; right: -40px; top: -70px; width: 520px; height: 520px;
   background: radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(167,139,250,0.08) 45%, transparent 70%);
   pointer-events: none;
 }}
 .left {{
-  width: 510px; display: flex; flex-direction: column; gap: 16px; z-index: 2;
+  width: 444px; display: flex; flex-direction: column; gap: 15px; z-index: 2;
 }}
 .brand-row {{
-  display: flex; align-items: center; gap: 18px;
+  display: flex; align-items: center; gap: 16px;
 }}
 .icon {{
-  width: 94px; height: 94px; border-radius: 22px;
+  width: 86px; height: 86px; border-radius: 20px;
   box-shadow: 0 14px 36px rgba(56, 189, 248, 0.35);
 }}
 .eyebrow {{
-  font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: #7DD3FC;
+  font-size: 12.5px; font-weight: 700; letter-spacing: 1.4px; color: #7DD3FC;
 }}
 .title {{
-  font-size: 48px; font-weight: 900; line-height: 1.1; margin-top: 4px;
+  font-size: 44px; font-weight: 900; line-height: 1.1; margin-top: 4px;
   background: linear-gradient(90deg, #FFFFFF 0%, #BAE6FD 65%, #A78BFA 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }}
 .tagline {{
-  font-size: 22px; font-weight: 600; color: #E2E8F0; line-height: 1.35;
+  font-size: 20px; font-weight: 600; color: #E2E8F0; line-height: 1.35;
 }}
 .spectrum {{
   display: flex; gap: 6px;
 }}
 .spectrum span {{
-  width: 52px; height: 5px; border-radius: 3px;
+  width: 48px; height: 5px; border-radius: 3px;
 }}
 .chips {{
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px;
 }}
 .chip {{
-  font-size: 13px; font-weight: 700; color: #E0F2FE;
+  font-size: 12.5px; font-weight: 700; color: #E0F2FE;
   padding: 6px 12px; border-radius: 999px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 23, 42, 0.82);
   border: 1px solid rgba(56, 189, 248, 0.42);
 }}
-.right {{
-  width: 410px; height: 396px; z-index: 2;
-  border-radius: 18px; overflow: hidden;
-  border: 3px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.25);
-  transform: perspective(1000px) rotateY(-6deg) rotateX(2deg);
+.right-stage {{
+  width: 468px; height: 310px;
+  position: relative; z-index: 2;
+  flex-shrink: 0;
 }}
-.right img {{
-  width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block;
+.card-light {{
+  width: 384px; height: 216px;
+  position: absolute; top: 0; right: 0;
+  border-radius: 13px; overflow: hidden;
+  background: #F6F7FB;
+  border: 2px solid rgba(226, 232, 240, 0.65);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.48);
+  opacity: 0.94;
+}}
+.card-dark {{
+  width: 400px; height: 225px;
+  position: absolute; bottom: 0; left: 0;
+  border-radius: 14px; overflow: hidden;
+  background: #090B10;
+  border: 2px solid rgba(148, 163, 184, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(56, 189, 248, 0.28);
+}}
+.card-light img, .card-dark img {{
+  width: 100%; height: 100%; object-fit: cover; display: block;
 }}
 </style>
 </head>
@@ -375,8 +440,13 @@ html, body {{
       <div class="tagline">{tagline}</div>
       <div class="chips">{chips_html}</div>
     </div>
-    <div class="right">
-      <img src="{preview_uri}" alt="">
+    <div class="right-stage">
+      <div class="card-light">
+        <img src="{light_preview_uri}" alt="">
+      </div>
+      <div class="card-dark">
+        <img src="{dark_preview_uri}" alt="">
+      </div>
     </div>
   </div>
 </body>
@@ -423,6 +493,7 @@ def main() -> int:
                     width=w,
                     height=h,
                     is_phone=is_phone,
+                    is_light_shot=(fname == "06-light-theme.png"),
                 )
                 out_path = SHOTS_DIR / lang_subdir / prof_name / fname
                 render_html_to_png(chrome, html, out_path, w, h)
@@ -430,11 +501,13 @@ def main() -> int:
                 total += 1
                 print(f"OK [{w}x{h}] {out_path.relative_to(ROOT)}")
 
-        # Feature graphic (1024x500) using real live Benchmark/Inspector capture
-        preview_src = raw_root / lang_subdir / "desktop-1920x1080" / "03-block-inspector.png"
+        # Feature graphic (1024x500) using dual Dark (Inspector) + Light (Create) 16:9 captures
+        dark_preview_src = raw_root / lang_subdir / "desktop-1920x1080" / "03-block-inspector.png"
+        light_preview_src = raw_root / lang_subdir / "desktop-1920x1080" / "06-light-theme.png"
         fg_html = compose_feature_graphic_html(
             icon_uri=icon_uri,
-            preview_uri=b64_data_uri(preview_src),
+            dark_preview_uri=b64_data_uri(dark_preview_src),
+            light_preview_uri=b64_data_uri(light_preview_src),
             korean=(lang == "ko"),
         )
         fg_out = SHOTS_DIR / lang_subdir / "play-feature-graphic-1024x500.png"

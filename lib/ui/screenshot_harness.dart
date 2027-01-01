@@ -36,6 +36,7 @@ class _CaptureJob {
   final bool korean;
   final int shotIndex;
   final String fileName;
+  final bool darkMode;
 
   const _CaptureJob({
     required this.folder,
@@ -45,6 +46,7 @@ class _CaptureJob {
     required this.korean,
     required this.shotIndex,
     required this.fileName,
+    this.darkMode = true,
   });
 }
 
@@ -56,7 +58,6 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
   late ArchiveInspection _inspection;
   late VerifyResult _verifyResult;
   late BenchmarkResult _benchResult;
-  late UpdateCheckResult _updateSample;
   Directory? _tmpDir;
 
   _CaptureJob? _activeJob;
@@ -68,9 +69,45 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
     _prepareAndCapture();
   }
 
+  UpdateCheckResult _buildUpdateSample(bool korean) {
+    return UpdateCheckResult(
+      success: true,
+      hasUpdate: false,
+      currentVersion: AppVersionInfo.currentVersion,
+      latestVersion: AppVersionInfo.currentVersion,
+      releaseTitle: 'PRISM Archiver v1.2.0 (Windows · Linux · Android)',
+      releaseNotes: korean
+          ? '• 옵시디언 다크 & 알라바스터 라이트 미니멀 UI 개편\n'
+              '• 플로팅 세그먼트 내비게이션 및 중앙 집중형 워크스페이스\n'
+              '• SHA-256 무결성 검증 자동 업데이트 & Google Play .aab 지원'
+          : '• Minimalist Obsidian Dark & Alabaster Light UI redesign\n'
+              '• Floating segmented pill navigation & centered 840px workspace\n'
+              '• SHA-256 verified auto-updater & Google Play .aab pipeline',
+      releasePageUrl: AppVersionInfo.releasesWebUrl,
+      publishedAt: '2027-01-01T05:00:00Z',
+      platformLabel: 'Linux x64 / Windows x64 / Android',
+      matchedAsset: const ReleaseAssetInfo(
+        name: 'PRISM-Archiver-1.2.0-linux-amd64.deb',
+        downloadUrl:
+            'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/PRISM-Archiver-1.2.0-linux-amd64.deb',
+        sizeBytes: 9856614,
+      ),
+      checksumAsset: const ReleaseAssetInfo(
+        name: 'SHA256SUMS.txt',
+        downloadUrl:
+            'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/SHA256SUMS.txt',
+        sizeBytes: 748,
+      ),
+    );
+  }
+
   Future<void> _prepareAndCapture() async {
     try {
-      final tmp = await Directory.systemTemp.createTemp('prism_store_capture_');
+      final tmp = Directory('${Directory.systemTemp.path}/PRISM_Studio');
+      if (await tmp.exists()) {
+        await tmp.delete(recursive: true);
+      }
+      await tmp.create(recursive: true);
       _tmpDir = tmp;
       final proj = Directory('${tmp.path}/PRISM_Dataset');
       await Directory('${proj.path}/telemetry').create(recursive: true);
@@ -110,7 +147,7 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
       await waveFile.writeAsBytes(waveBytes);
 
       final archivePath = '${tmp.path}/PRISM_Dataset_v1.2.0.prism';
-      _sampleInputs = [jsonFile.path, csvFile.path, waveFile.path, mdFile.path];
+      _sampleInputs = [jsonFile.path, mdFile.path];
 
       _createResult = await PrismFfi.createArchive(
         inputPaths: [proj.path],
@@ -130,45 +167,19 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
       );
       _benchResult = await PrismFfi.runBenchmark();
 
-      _updateSample = const UpdateCheckResult(
-        success: true,
-        hasUpdate: false,
-        currentVersion: AppVersionInfo.currentVersion,
-        latestVersion: AppVersionInfo.currentVersion,
-        releaseTitle: 'PRISM Archiver v1.2.0 (Windows · Linux · Android)',
-        releaseNotes:
-            '• Minimalist Obsidian Dark & Alabaster Light UI redesign\n'
-            '• Floating segmented pill navigation & centered 840px workspace\n'
-            '• SHA-256 verified auto-updater & Google Play .aab pipeline',
-        releasePageUrl: AppVersionInfo.releasesWebUrl,
-        publishedAt: '2027-01-01T05:00:00Z',
-        platformLabel: 'Linux x64 / Windows x64 / Android',
-        matchedAsset: ReleaseAssetInfo(
-          name: 'PRISM-Archiver-1.2.0-linux-amd64.deb',
-          downloadUrl:
-              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/PRISM-Archiver-1.2.0-linux-amd64.deb',
-          sizeBytes: 9856614,
-        ),
-        checksumAsset: ReleaseAssetInfo(
-          name: 'SHA256SUMS.txt',
-          downloadUrl:
-              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/SHA256SUMS.txt',
-          sizeBytes: 748,
-        ),
-      );
-
       final profiles = [
         ('desktop-1920x1080', 1280.0, 720.0, 1.5),
         ('desktop-2880x1800', 1440.0, 900.0, 2.0),
         ('android-phone-1080x1920', 360.0, 640.0, 3.0),
-        ('android-tablet-1920x1200', 960.0, 600.0, 2.0),
+        ('android-tablet-1920x1200', 1200.0, 750.0, 1.6),
       ];
       final shots = [
-        (0, '01-create-archive.png'),
-        (1, '02-browse-extract.png'),
-        (2, '03-block-inspector.png'),
-        (3, '04-benchmark-lab.png'),
-        (4, '05-version-autoupdate.png'),
+        (0, '01-create-archive.png', true),
+        (1, '02-browse-extract.png', true),
+        (2, '03-block-inspector.png', true),
+        (3, '04-benchmark-lab.png', true),
+        (4, '05-version-autoupdate.png', true),
+        (5, '06-light-theme.png', false),
       ];
 
       final jobs = <_CaptureJob>[];
@@ -184,6 +195,7 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
               korean: korean,
               shotIndex: sh.$1,
               fileName: sh.$2,
+              darkMode: sh.$3,
             ));
           }
         }
@@ -229,11 +241,12 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
   }
 
   Widget _buildShotShell(_CaptureJob job) {
-    const p = PrismPalette.dark;
+    final p = job.darkMode ? PrismPalette.dark : PrismPalette.light;
     final s = AppStrings(job.korean);
     final desktopNav = job.logicalW >= 760;
     final showSubtitle = job.logicalW >= 430;
-    final tabIdx = job.shotIndex.clamp(0, 3);
+    final tabIdx = (job.shotIndex >= 0 && job.shotIndex <= 3) ? job.shotIndex : 0;
+    final isVersionShot = job.shotIndex == 4;
 
     final navOptions = [
       PrismSegmentOption<int>(
@@ -261,12 +274,13 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
     Widget mainPage;
     switch (job.shotIndex) {
       case 0:
+      case 5:
         mainPage = CreateArchiveTab(
-          key: ValueKey('create_${job.korean}_${job.folder}'),
+          key: ValueKey('create_${job.shotIndex}_${job.korean}_${job.folder}'),
           s: s,
           initialInputs: _sampleInputs,
           initialResult: _createResult,
-          initialEncrypt: true,
+          initialEncrypt: false,
           onOpenCreatedArchive: (_, __) {},
         );
         break;
@@ -300,7 +314,7 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
         mainPage = VersionUpdateDialog(
           key: ValueKey('ver_${job.korean}_${job.folder}'),
           s: s,
-          initialUpdateResult: _updateSample,
+          initialUpdateResult: _buildUpdateSample(job.korean),
           embedded: true,
           initialTab: 0,
         );
@@ -371,9 +385,13 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
                       padding: const EdgeInsets.symmetric(horizontal: 9),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: p.surfaceSubtle,
+                        color: isVersionShot ? p.accentSoft : p.surfaceSubtle,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: p.border),
+                        border: Border.all(
+                          color: isVersionShot
+                              ? p.accent.withValues(alpha: 0.5)
+                              : p.border,
+                        ),
                       ),
                       child: Text(
                         'v${AppVersionInfo.currentVersion}',
@@ -381,7 +399,7 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
                           TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: p.textPrimary,
+                            color: isVersionShot ? p.accent : p.textPrimary,
                           ),
                         ),
                       ),
@@ -395,8 +413,13 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: p.border),
                       ),
-                      child: Icon(Icons.light_mode_outlined,
-                          size: 15, color: p.textSecondary),
+                      child: Icon(
+                        job.darkMode
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        size: 15,
+                        color: p.textSecondary,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Container(
@@ -490,11 +513,14 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
   @override
   Widget build(BuildContext context) {
     final job = _activeJob;
+    final isDark = job?.darkMode ?? true;
+    final palette = isDark ? PrismPalette.dark : PrismPalette.light;
     return PrismThemeScope(
-      palette: PrismPalette.dark,
+      palette: palette,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: PrismPalette.buildThemeData(true),
+        theme: PrismPalette.buildThemeData(isDark),
+        themeAnimationDuration: Duration.zero,
         home: !_ready || job == null
             ? Scaffold(body: Center(child: Text(_status)))
             : OverflowBox(

@@ -26,9 +26,33 @@
    - 블록별 구조 변환(`Tabular`, `JsonSkeleton`, `Float32Pred`, `BwtMtf`, `LexDict`, `X86Bcj`), 엔트로피 백엔드(`CM-ARC`, `LZ-rANS`), BPB, CRC32 시각화
    - 내 파일 또는 내장 혼합 코퍼스로 `PRISM -1 / -3 / -9` vs `ZIP (Deflate)` 실시간 비교
 4. **버전관리 및 SHA-256 자동 업데이트 (`v1.1.0+`)**
-   - 상단 `v1.1.0` 배지에서 GitHub Releases 최신 버전 확인, OS 맞춤 설치파일 자동 매칭, `SHA256SUMS.txt` 무결성 검증 및 원클릭 업데이트
+   - 상단 `v1.2.0` 배지에서 GitHub Releases 최신 버전 확인, OS 맞춤 설치파일 자동 매칭, `SHA256SUMS.txt` 무결성 검증 및 원클릭 업데이트
    - Android 네이티브 `PackageInstaller` 세션 API 기반 앱 내 APK 업데이트 지원
    - 단일 진실 원천(SSOT) 버전 관리: `python3 scripts/bump_version.py <X.Y.Z>` & CI 태그 일관성 검증
+
+---
+
+## 화면 미리보기 (Screenshots — Dark & Light UI)
+
+### 데스크톱 (`1920×1080` · Windows / Linux)
+
+| 압축하기 (Obsidian Dark) | 아카이브 탐색 · 풀기 |
+|---|---|
+| ![압축하기](screenshots/ko/desktop-1920x1080/01-create-archive.png) | ![풀기](screenshots/ko/desktop-1920x1080/02-browse-extract.png) |
+
+| PRISM 블록 인스펙터 | PRISM vs ZIP 실시간 벤치마크 |
+|---|---|
+| ![인스펙터](screenshots/ko/desktop-1920x1080/03-block-inspector.png) | ![벤치마크](screenshots/ko/desktop-1920x1080/04-benchmark-lab.png) |
+
+| 버전관리 · SHA-256 자동 업데이트 | 알라바스터 라이트 테마 (Alabaster Light) |
+|---|---|
+| ![버전관리](screenshots/ko/desktop-1920x1080/05-version-autoupdate.png) | ![라이트 테마](screenshots/ko/desktop-1920x1080/06-light-theme.png) |
+
+### Android 스마트폰 (`1080×1920` · Google Play)
+
+| 압축 (Dark) | 풀기 · 무결성 검증 | 실시간 벤치마크 | 라이트 테마 (Light) |
+|---|---|---|---|
+| ![모바일 압축](screenshots/ko/android-phone-1080x1920/01-create-archive.png) | ![모바일 풀기](screenshots/ko/android-phone-1080x1920/02-browse-extract.png) | ![모바일 벤치마크](screenshots/ko/android-phone-1080x1920/04-benchmark-lab.png) | ![모바일 라이트](screenshots/ko/android-phone-1080x1920/06-light-theme.png) |
 
 ---
 
