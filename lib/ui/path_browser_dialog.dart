@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../ffi/prism_ffi.dart';
 import '../l10n/strings.dart';
 import '../models/archive_models.dart';
+import 'prism_theme.dart';
 
 /// Resolves a sensible default user-writable working directory across Windows, Linux, and Android.
 Future<String> getDefaultWorkingDirectory() async {
@@ -27,8 +28,7 @@ Future<String> getDefaultWorkingDirectory() async {
   return Directory.current.path;
 }
 
-/// Runs an asynchronous native FFI task while showing a real-time progress dialog
-/// polling `PrismFfi.readProgress()` every 60ms with cooperative cancel support.
+/// Runs an asynchronous native FFI task while showing a real-time progress modal.
 Future<T?> runWithProgressDialog<T>({
   required BuildContext context,
   required AppStrings s,
@@ -42,15 +42,11 @@ Future<T?> runWithProgressDialog<T>({
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (dialogCtx) {
-      return _ProgressModal(
-        title: title,
-        s: s,
-        onCancel: () {
-          PrismFfi.cancelOperation();
-        },
-      );
-    },
+    builder: (_) => _ProgressModal(
+      title: title,
+      s: s,
+      onCancel: PrismFfi.cancelOperation,
+    ),
   ).then((_) {
     dialogOpen = false;
   });
@@ -98,9 +94,7 @@ class _ProgressModalState extends State<_ProgressModal> {
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 60), (_) {
       if (!mounted) return;
-      setState(() {
-        _snap = PrismFfi.readProgress();
-      });
+      setState(() => _snap = PrismFfi.readProgress());
     });
   }
 
@@ -112,74 +106,108 @@ class _ProgressModalState extends State<_ProgressModal> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PrismPalette.of(context);
     final hasRatio = _snap.totalBytes > 1;
     final pct = (hasRatio ? _snap.fraction * 100.0 : 0.0).toStringAsFixed(1);
-    return AlertDialog(
-      title: Row(
-        children: [
-          const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(widget.title, style: const TextStyle(fontSize: 17)),
-          ),
-        ],
+
+    return Dialog(
+      backgroundColor: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: p.border),
       ),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _cancelling
-                  ? widget.s.t('취소 요청 중...', 'Cancelling...')
-                  : widget.s.phaseLabel(_snap.phase),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-              value: hasRatio ? _snap.fraction : null,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            const SizedBox(height: 8),
-            if (hasRatio)
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 390),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _snap.phase == 7
-                        ? '${_snap.doneBytes} / ${_snap.totalBytes}'
-                        : '${formatBytes(_snap.doneBytes)} / ${formatBytes(_snap.totalBytes)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: p.accent,
+                    ),
                   ),
-                  Text(
-                    '$pct%',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
+                    ),
                   ),
                 ],
               ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                _cancelling
+                    ? widget.s.t('취소 중...', 'Cancelling...')
+                    : widget.s.phaseLabel(_snap.phase),
+                style: TextStyle(fontSize: 13, color: p.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: hasRatio ? _snap.fraction : null,
+                  minHeight: 6,
+                  color: p.accent,
+                  backgroundColor: p.surfaceSubtle,
+                ),
+              ),
+              if (hasRatio) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _snap.phase == 7
+                          ? '${_snap.doneBytes} / ${_snap.totalBytes}'
+                          : '${formatBytes(_snap.doneBytes)} / ${formatBytes(_snap.totalBytes)}',
+                      style: tabularStyle(
+                        TextStyle(fontSize: 12, color: p.textMuted),
+                      ),
+                    ),
+                    Text(
+                      '$pct%',
+                      style: tabularStyle(
+                        TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: PrismGhostButton(
+                  height: 34,
+                  onPressed: _cancelling
+                      ? null
+                      : () {
+                          setState(() => _cancelling = true);
+                          widget.onCancel();
+                        },
+                  label: widget.s.t('취소', 'Cancel'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _cancelling
-              ? null
-              : () {
-                  setState(() => _cancelling = true);
-                  widget.onCancel();
-                },
-          child: Text(widget.s.t('작업 취소', 'Cancel')),
-        ),
-      ],
     );
   }
 }
@@ -195,65 +223,96 @@ Future<String?> showPasswordPromptDialog({
   return showDialog<String>(
     context: context,
     builder: (ctx) {
+      final p = PrismPalette.of(ctx);
       return StatefulBuilder(
         builder: (ctx, setLocal) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                const Icon(Icons.lock_outline, color: Color(0xFF38BDF8)),
-                const SizedBox(width: 8),
-                Text(s.t('암호화된 PRISM 아카이브', 'Encrypted PRISM Archive')),
-              ],
+          return Dialog(
+            backgroundColor: p.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: p.border),
             ),
-            content: SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.t(
-                      'AES-256-GCM으로 잠겨 있습니다. 비밀번호를 입력하세요.',
-                      'Protected with AES-256-GCM. Enter password to unlock.',
-                    ),
-                  ),
-                  if (errorHint != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      errorHint,
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 13),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    obscureText: obscure,
-                    autofocus: true,
-                    onSubmitted: (_) => Navigator.of(ctx).pop(controller.text),
-                    decoration: InputDecoration(
-                      labelText: s.t('비밀번호', 'Password'),
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          obscure ? Icons.visibility : Icons.visibility_off,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.lock_outline_rounded, size: 19, color: p.accent),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s.t('암호화된 아카이브', 'Encrypted Archive'),
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: p.textPrimary,
+                            ),
+                          ),
                         ),
-                        onPressed: () => setLocal(() => obscure = !obscure),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      s.t(
+                        'AES-256-GCM 잠금을 해제할 비밀번호를 입력하세요.',
+                        'Enter password to unlock AES-256-GCM archive.',
+                      ),
+                      style: TextStyle(fontSize: 12.5, color: p.textSecondary),
+                    ),
+                    if (errorHint != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorHint,
+                        style: TextStyle(color: p.danger, fontSize: 12.5),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      obscureText: obscure,
+                      autofocus: true,
+                      style: TextStyle(fontSize: 13.5, color: p.textPrimary),
+                      onSubmitted: (_) => Navigator.of(ctx).pop(controller.text),
+                      decoration: InputDecoration(
+                        hintText: s.t('비밀번호', 'Password'),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 16,
+                            color: p.textSecondary,
+                          ),
+                          onPressed: () => setLocal(() => obscure = !obscure),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        PrismGhostButton(
+                          height: 36,
+                          onPressed: () => Navigator.of(ctx).pop(null),
+                          label: s.t('취소', 'Cancel'),
+                        ),
+                        const SizedBox(width: 8),
+                        PrismPrimaryButton(
+                          height: 36,
+                          onPressed: () => Navigator.of(ctx).pop(controller.text),
+                          label: s.t('잠금 해제', 'Unlock'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(null),
-                child: Text(s.t('취소', 'Cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(controller.text),
-                child: Text(s.t('잠금 해제', 'Unlock')),
-              ),
-            ],
           );
         },
       );
@@ -263,8 +322,7 @@ Future<String?> showPasswordPromptDialog({
 
 enum BrowserPickMode { file, directory, any }
 
-/// Built-in cross-platform folder & file browser dialog so users on any Linux desktop
-/// or Android environment can reliably browse paths even without portal support.
+/// Built-in cross-platform folder & file browser dialog.
 Future<String?> showBuiltInPathBrowser({
   required BuildContext context,
   required AppStrings s,
@@ -327,7 +385,8 @@ class _BuiltInPathBrowserDialogState extends State<_BuiltInPathBrowserDialog> {
     try {
       final dir = Directory(path);
       if (!dir.existsSync()) {
-        setState(() => _error = widget.s.t('폴더가 존재하지 않습니다.', 'Directory does not exist.'));
+        setState(() =>
+            _error = widget.s.t('폴더가 존재하지 않습니다.', 'Directory does not exist.'));
         return;
       }
       final items = dir.listSync(followLinks: false);
@@ -357,117 +416,183 @@ class _BuiltInPathBrowserDialogState extends State<_BuiltInPathBrowserDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PrismPalette.of(context);
     final sep = Platform.pathSeparator;
-    return AlertDialog(
-      title: Text(
-        widget.mode == BrowserPickMode.directory
-            ? widget.s.t('폴더 선택 (내장 탐색기)', 'Select Folder (Built-in Browser)')
-            : widget.s.t('파일/폴더 선택 (내장 탐색기)', 'Select File / Folder (Built-in Browser)'),
+
+    return Dialog(
+      backgroundColor: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: p.border),
       ),
-      content: SizedBox(
-        width: 560,
-        height: 420,
-        child: Column(
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: widget.s.t('상위 폴더', 'Parent Folder'),
-                  icon: const Icon(Icons.arrow_upward),
-                  onPressed: () {
-                    final parent = Directory(_currentDir).parent.path;
-                    if (parent != _currentDir) _loadDir(parent);
-                  },
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _pathCtrl,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                      hintText: widget.s.t('경로 직접 입력', 'Enter path directly'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 500),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.mode == BrowserPickMode.directory
+                          ? widget.s.t('폴더 선택', 'Select Folder')
+                          : widget.s.t('파일 · 폴더 탐색', 'Browse Files'),
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
                     ),
-                    onSubmitted: (val) {
-                      final trimmed = val.trim();
-                      if (File(trimmed).existsSync() &&
-                          widget.mode != BrowserPickMode.directory) {
-                        Navigator.of(context).pop(trimmed);
-                      } else {
-                        _loadDir(trimmed);
-                      }
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close, size: 18, color: p.textSecondary),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(context).pop(null),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: widget.s.t('상위 폴더', 'Up'),
+                    icon: Icon(Icons.arrow_upward_rounded,
+                        size: 18, color: p.textSecondary),
+                    onPressed: () {
+                      final parent = Directory(_currentDir).parent.path;
+                      if (parent != _currentDir) _loadDir(parent);
+                    },
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _pathCtrl,
+                      style: TextStyle(fontSize: 13, color: p.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: widget.s.t('경로 입력', 'Enter path'),
+                      ),
+                      onSubmitted: (val) {
+                        final trimmed = val.trim();
+                        if (File(trimmed).existsSync() &&
+                            widget.mode != BrowserPickMode.directory) {
+                          Navigator.of(context).pop(trimmed);
+                        } else {
+                          _loadDir(trimmed);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: widget.s.t('이동', 'Go'),
+                    icon: Icon(Icons.subdirectory_arrow_right_rounded,
+                        size: 18, color: p.textSecondary),
+                    onPressed: () => _loadDir(_pathCtrl.text.trim()),
+                  ),
+                ],
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(_error!,
+                      style: TextStyle(fontSize: 12, color: p.danger)),
+                ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: p.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: ListView.separated(
+                    itemCount: _entities.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: p.border),
+                    itemBuilder: (_, idx) {
+                      final ent = _entities[idx];
+                      final isDir = ent is Directory;
+                      final name = ent.path.split(sep).last;
+                      final allowed = isDir || _matchesFilter(ent.path);
+                      return InkWell(
+                        onTap: allowed || isDir
+                            ? () {
+                                if (isDir) {
+                                  _loadDir(ent.path);
+                                } else if (widget.mode !=
+                                        BrowserPickMode.directory &&
+                                    allowed) {
+                                  Navigator.of(context).pop(ent.path);
+                                }
+                              }
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isDir
+                                    ? Icons.folder_rounded
+                                    : Icons.insert_drive_file_outlined,
+                                size: 17,
+                                color: isDir
+                                    ? p.accent
+                                    : (allowed ? p.textSecondary : p.textMuted),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: (isDir || allowed)
+                                        ? p.textPrimary
+                                        : p.textMuted,
+                                  ),
+                                ),
+                              ),
+                              if (isDir && widget.mode != BrowserPickMode.file)
+                                PrismGhostButton(
+                                  height: 28,
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(ent.path),
+                                  label: widget.s.t('선택', 'Pick'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
                     },
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: widget.s.t('이동', 'Go'),
-                  icon: const Icon(Icons.subdirectory_arrow_right),
-                  onPressed: () => _loadDir(_pathCtrl.text.trim()),
-                ),
-              ],
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
               ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.white12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ListView.separated(
-                  itemCount: _entities.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (_, idx) {
-                    final ent = _entities[idx];
-                    final isDir = ent is Directory;
-                    final name = ent.path.split(sep).last;
-                    final allowed = isDir || _matchesFilter(ent.path);
-                    return ListTile(
-                      dense: true,
-                      enabled: allowed || isDir,
-                      leading: Icon(
-                        isDir ? Icons.folder_rounded : Icons.insert_drive_file_outlined,
-                        color: isDir ? const Color(0xFF38BDF8) : Colors.white70,
-                        size: 20,
-                      ),
-                      title: Text(name, overflow: TextOverflow.ellipsis),
-                      trailing: isDir && widget.mode != BrowserPickMode.file
-                          ? TextButton(
-                              onPressed: () => Navigator.of(context).pop(ent.path),
-                              child: Text(widget.s.t('선택', 'Pick')),
-                            )
-                          : null,
-                      onTap: () {
-                        if (isDir) {
-                          _loadDir(ent.path);
-                        } else if (widget.mode != BrowserPickMode.directory && allowed) {
-                          Navigator.of(context).pop(ent.path);
-                        }
-                      },
-                    );
-                  },
-                ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  PrismGhostButton(
+                    height: 36,
+                    onPressed: () => Navigator.of(context).pop(null),
+                    label: widget.s.t('취소', 'Cancel'),
+                  ),
+                  if (widget.mode != BrowserPickMode.file) ...[
+                    const SizedBox(width: 8),
+                    PrismPrimaryButton(
+                      height: 36,
+                      onPressed: () => Navigator.of(context).pop(_currentDir),
+                      icon: Icons.check_rounded,
+                      label: widget.s.t('현재 폴더 선택', 'Use Folder'),
+                    ),
+                  ],
+                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(null),
-          child: Text(widget.s.t('취소', 'Cancel')),
-        ),
-        if (widget.mode != BrowserPickMode.file)
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).pop(_currentDir),
-            icon: const Icon(Icons.check, size: 18),
-            label: Text(widget.s.t('현재 폴더 선택', 'Use Current Folder')),
-          ),
-      ],
     );
   }
 }

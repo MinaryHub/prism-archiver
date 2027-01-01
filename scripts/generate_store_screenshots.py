@@ -26,12 +26,12 @@ SHOT_COPY = {
         "en": (
             "Next-Gen Lossless Compression",
             "Create Solid .prism, SDK-compatible .prsm, and .zip archives with AES-256-GCM encryption",
-            "PRISM ENGINE v1.1.0",
+            "PRISM ARCHIVER v1.2",
         ),
         "ko": (
-            "차세대 PRISM 무손실 압축",
-            "다중 파일·폴더 솔리드(.prism), SDK 호환(.prsm), 표준 .zip 및 AES-256-GCM 암호화",
-            "PRISM 엔진 v1.1.0",
+            "심플하고 강력한 무손실 압축",
+            "솔리드 .prism · SDK 호환 .prsm · 표준 .zip 및 AES-256-GCM 암호화",
+            "PRISM 압축 v1.2",
         ),
     },
     "02-browse-extract.png": {
@@ -65,7 +65,7 @@ SHOT_COPY = {
             "LIVE BENCHMARK",
         ),
         "ko": (
-            "PRISM vs ZIP 실시간 벤치마크 랩",
+            "PRISM vs ZIP 실시간 벤치마크",
             "PRISM -1 / -3 / -9 프리셋과 표준 ZIP의 압축률·BPB·속도를 즉시 비교 검증",
             "성능 비교 실험실",
         ),
@@ -144,21 +144,21 @@ def compose_store_shot_html(
 ) -> str:
     if is_phone:
         pad_x = 58
-        header_h = 330
-        title_px = 50
-        sub_px = 26
-        badge_px = 20
-        frame_radius = 44
-        frame_border = 8
+        header_h = 310
+        title_px = 48
+        sub_px = 25
+        badge_px = 19
+        frame_radius = 40
+        frame_border = 6
     else:
         scale = width / 1920.0
         pad_x = int(76 * scale)
-        header_h = int(172 * scale)
-        title_px = int(42 * scale)
-        sub_px = int(21 * scale)
-        badge_px = int(15 * scale)
-        frame_radius = int(20 * scale)
-        frame_border = max(3, int(4 * scale))
+        header_h = int(164 * scale)
+        title_px = int(40 * scale)
+        sub_px = int(20 * scale)
+        badge_px = int(14 * scale)
+        frame_radius = int(18 * scale)
+        frame_border = max(2, int(3 * scale))
 
     return f"""<!doctype html>
 <html>
@@ -169,8 +169,8 @@ def compose_store_shot_html(
 html, body {{
   width: {width}px; height: {height}px; overflow: hidden;
   font-family: 'Noto Sans CJK KR', 'Inter', 'Segoe UI', sans-serif;
-  background: radial-gradient(circle at 18% 12%, #132852 0%, #091228 45%, #050915 100%);
-  color: #F8FAFC;
+  background: radial-gradient(circle at 20% 8%, #141B2D 0%, #090B10 52%, #05070B 100%);
+  color: #F3F4F6;
 }}
 .wrap {{
   width: 100%; height: 100%;

@@ -10,6 +10,7 @@ import 'ui/create_tab.dart';
 import 'ui/extract_tab.dart';
 import 'ui/inspector_tab.dart';
 import 'ui/path_browser_dialog.dart';
+import 'ui/prism_theme.dart';
 import 'ui/screenshot_harness.dart';
 import 'ui/version_dialog.dart';
 import 'version/auto_updater.dart';
@@ -38,52 +39,46 @@ void main(List<String> args) {
   runApp(PrismArchiverApp(initialArchivePath: initialArchive));
 }
 
-class PrismArchiverApp extends StatelessWidget {
+class PrismArchiverApp extends StatefulWidget {
   final String? initialArchivePath;
   final bool enableAutoUpdateCheck;
+  final bool initialDarkMode;
 
   const PrismArchiverApp({
     super.key,
     this.initialArchivePath,
     this.enableAutoUpdateCheck = true,
+    this.initialDarkMode = true,
   });
 
   @override
-  Widget build(BuildContext context) {
-    const seed = Color(0xFF38BDF8);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-    ).copyWith(
-      surface: const Color(0xFF0B1120),
-      surfaceContainerHighest: const Color(0xFF162033),
-    );
+  State<PrismArchiverApp> createState() => _PrismArchiverAppState();
+}
 
-    return MaterialApp(
-      title: 'PRISM Archiver',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFF0B1120),
-        cardTheme: CardThemeData(
-          color: const Color(0xFF111B2E),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Colors.white10),
-          ),
+class _PrismArchiverAppState extends State<PrismArchiverApp> {
+  late bool _isDark;
+
+  @override
+  void initState() {
+    super.initState();
+    _isDark = widget.initialDarkMode;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _isDark ? PrismPalette.dark : PrismPalette.light;
+    return PrismThemeScope(
+      palette: palette,
+      child: MaterialApp(
+        title: 'PRISM Archiver',
+        debugShowCheckedModeBanner: false,
+        theme: PrismPalette.buildThemeData(_isDark),
+        home: PrismHomeShell(
+          initialArchivePath: widget.initialArchivePath,
+          enableAutoUpdateCheck: widget.enableAutoUpdateCheck,
+          isDark: _isDark,
+          onToggleTheme: () => setState(() => _isDark = !_isDark),
         ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF0F172A),
-          elevation: 0,
-          centerTitle: false,
-        ),
-      ),
-      home: PrismHomeShell(
-        initialArchivePath: initialArchivePath,
-        enableAutoUpdateCheck: enableAutoUpdateCheck,
       ),
     );
   }
@@ -92,11 +87,15 @@ class PrismArchiverApp extends StatelessWidget {
 class PrismHomeShell extends StatefulWidget {
   final String? initialArchivePath;
   final bool enableAutoUpdateCheck;
+  final bool isDark;
+  final VoidCallback onToggleTheme;
 
   const PrismHomeShell({
     super.key,
     this.initialArchivePath,
     this.enableAutoUpdateCheck = true,
+    required this.isDark,
+    required this.onToggleTheme,
   });
 
   @override
@@ -110,13 +109,11 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
   String? _currentPassword;
   UpdateCheckResult? _latestUpdate;
   late final bool _nativeReady;
-  late final String _engineVersion;
 
   @override
   void initState() {
     super.initState();
     _nativeReady = PrismFfi.isAvailable;
-    _engineVersion = PrismFfi.engineVersion;
 
     if (widget.initialArchivePath != null) {
       _tabIndex = 1;
@@ -208,30 +205,37 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PrismPalette.of(context);
     final s = AppStrings(_korean);
-    final wide = MediaQuery.of(context).size.width >= 840;
+    final width = MediaQuery.of(context).size.width;
+    final desktopNav = width >= 760;
+    final showSubtitle = width >= 430;
     final hasUpdate = _latestUpdate?.hasUpdate == true;
 
-    final destinations = [
-      (
+    final navOptions = [
+      PrismSegmentOption<int>(
+        value: 0,
+        label: s.t('압축', 'Compress'),
         icon: Icons.compress_rounded,
-        label: s.t('압축하기', 'Create'),
       ),
-      (
+      PrismSegmentOption<int>(
+        value: 1,
+        label: s.t('풀기', 'Extract'),
         icon: Icons.unarchive_outlined,
-        label: s.t('열기 · 풀기', 'Extract'),
       ),
-      (
+      PrismSegmentOption<int>(
+        value: 2,
+        label: s.t('인스펙터', 'Inspector'),
         icon: Icons.analytics_outlined,
-        label: s.t('PRISM 인스펙터', 'Inspector'),
       ),
-      (
-        icon: Icons.speed_rounded,
+      PrismSegmentOption<int>(
+        value: 3,
         label: s.t('벤치마크', 'Benchmark'),
+        icon: Icons.speed_rounded,
       ),
     ];
 
-    final body = IndexedStack(
+    final content = IndexedStack(
       index: _tabIndex,
       children: [
         CreateArchiveTab(
@@ -258,160 +262,271 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/icon/app_icon.png',
-                width: 30,
-                height: 30,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.change_history_rounded,
-                  color: Color(0xFF38BDF8),
+            // Slim 56px Minimalist Top Bar
+            Container(
+              height: 56,
+              padding: EdgeInsets.symmetric(horizontal: desktopNav ? 20 : 14),
+              decoration: BoxDecoration(
+                color: p.headerBg,
+                border: Border(bottom: BorderSide(color: p.border, width: 1)),
+              ),
+              child: Row(
+                children: [
+                  // Brand Left
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: Image.asset(
+                          'assets/icon/app_icon.png',
+                          width: 26,
+                          height: 26,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.change_history_rounded,
+                            size: 24,
+                            color: p.accent,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Text(
+                        'PRISM',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                      if (showSubtitle) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          s.t('압축', 'Archiver'),
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: p.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  // Center Floating Segmented Pill Nav (Desktop / Tablet)
+                  if (desktopNav) ...[
+                    Expanded(
+                      child: Center(
+                        child: PrismSegmentedPills<int>(
+                          options: navOptions,
+                          value: _tabIndex,
+                          onChanged: (idx) => setState(() => _tabIndex = idx),
+                          compact: width < 920,
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const Spacer(),
+
+                  // Right Utility Controls
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Tooltip(
+                        message: s.t('버전관리 및 업데이트', 'Version & Updates'),
+                        child: InkWell(
+                          onTap: _openVersionDialog,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            height: 30,
+                            padding: const EdgeInsets.symmetric(horizontal: 9),
+                            decoration: BoxDecoration(
+                              color: hasUpdate ? p.accentSoft : p.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: hasUpdate ? p.accent : p.border,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (hasUpdate)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    margin: const EdgeInsets.only(right: 5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: p.success,
+                                    ),
+                                  ),
+                                Text(
+                                  'v${AppVersionInfo.currentVersion}',
+                                  style: tabularStyle(
+                                    TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: widget.isDark
+                            ? s.t('라이트 모드', 'Light Mode')
+                            : s.t('다크 모드', 'Dark Mode'),
+                        child: InkWell(
+                          onTap: widget.onToggleTheme,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: p.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: p.border),
+                            ),
+                            child: Icon(
+                              widget.isDark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              size: 15,
+                              color: p.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: s.t('언어 전환', 'Switch Language'),
+                        child: InkWell(
+                          onTap: () => setState(() => _korean = !_korean),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            height: 30,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: p.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: p.border),
+                            ),
+                            child: Text(
+                              _korean ? 'KO' : 'EN',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Native engine warning banner if missing
+            if (!_nativeReady)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: p.danger.withValues(alpha: 0.16),
+                child: Text(
+                  s.t(
+                    '네이티브 PRISM 엔진 라이브러리를 찾지 못했습니다.',
+                    'Native PRISM library not found.',
+                  ),
+                  style: TextStyle(fontSize: 12.5, color: p.danger),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+            // Centered Minimalist Workspace Stage
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 840),
+                  child: content,
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              s.t('PRISM 압축', 'PRISM Archiver'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            const SizedBox(width: 10),
-            if (wide)
+
+            // Slim 58px Custom Mobile Bottom Dock
+            if (!desktopNav)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                height: 58,
                 decoration: BoxDecoration(
-                  color: _nativeReady
-                      ? const Color(0xFF0E7490).withValues(alpha: 0.35)
-                      : Colors.red.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _nativeReady
-                        ? const Color(0xFF38BDF8).withValues(alpha: 0.4)
-                        : Colors.redAccent,
-                  ),
+                  color: p.surface,
+                  border: Border(top: BorderSide(color: p.border, width: 1)),
                 ),
-                child: Text(
-                  _engineVersion,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFFBAE6FD)),
+                child: Row(
+                  children: navOptions.map((opt) {
+                    final active = _tabIndex == opt.value;
+                    return Expanded(
+                      child: InkWell(
+                        onTap: () => setState(() => _tabIndex = opt.value),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (active)
+                              Positioned(
+                                top: 0,
+                                left: 22,
+                                right: 22,
+                                child: Container(
+                                  height: 2,
+                                  decoration: BoxDecoration(
+                                    color: p.accent,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  opt.icon,
+                                  size: 20,
+                                  color: active ? p.accent : p.textMuted,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  opt.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: active
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: active ? p.textPrimary : p.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
           ],
         ),
-        actions: [
-          Tooltip(
-            message: s.t('버전관리 및 업데이트 확인', 'Version Manager & Updates'),
-            child: InkWell(
-              onTap: _openVersionDialog,
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: hasUpdate
-                      ? const Color(0xFF0E7490).withValues(alpha: 0.5)
-                      : const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: hasUpdate
-                        ? const Color(0xFF38BDF8)
-                        : Colors.white24,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hasUpdate)
-                      Container(
-                        width: 7,
-                        height: 7,
-                        margin: const EdgeInsets.only(right: 5),
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF4ADE80),
-                        ),
-                      )
-                    else
-                      const Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Icon(Icons.system_update_alt_rounded,
-                            size: 13, color: Color(0xFF7DD3FC)),
-                      ),
-                    const Text(
-                      'v${AppVersionInfo.currentVersion}',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => setState(() => _korean = !_korean),
-            icon: const Icon(Icons.translate_rounded, size: 18),
-            label: Text(_korean ? 'KO / EN' : 'EN / KO'),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      body: Column(
-        children: [
-          if (!_nativeReady)
-            MaterialBanner(
-              backgroundColor: Colors.red.shade900,
-              content: Text(
-                s.t(
-                  '네이티브 PRISM 엔진 라이브러리를 찾지 못했습니다. 실행 폴더에 libprism_archiver_ffi 가 있는지 확인하세요.',
-                  'Native PRISM library not found. Ensure prism_archiver_ffi library is bundled alongside the executable.',
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {},
-                  child: const Text('OK'),
-                ),
-              ],
-            ),
-          Expanded(
-            child: wide
-                ? Row(
-                    children: [
-                      NavigationRail(
-                        selectedIndex: _tabIndex,
-                        extended: MediaQuery.of(context).size.width >= 1100,
-                        backgroundColor: const Color(0xFF0F172A),
-                        onDestinationSelected: (idx) =>
-                            setState(() => _tabIndex = idx),
-                        destinations: destinations
-                            .map((d) => NavigationRailDestination(
-                                  icon: Icon(d.icon),
-                                  label: Text(d.label),
-                                ))
-                            .toList(),
-                      ),
-                      const VerticalDivider(width: 1, color: Colors.white10),
-                      Expanded(child: body),
-                    ],
-                  )
-                : body,
-          ),
-        ],
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _tabIndex,
-              backgroundColor: const Color(0xFF0F172A),
-              onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-              destinations: destinations
-                  .map((d) => NavigationDestination(
-                        icon: Icon(d.icon),
-                        label: d.label,
-                      ))
-                  .toList(),
-            ),
     );
   }
 }

@@ -72,12 +72,16 @@ void main() {
     }
   });
 
-  testWidgets('PRISM Archiver UI renders main navigation and Create tab', (tester) async {
+  testWidgets('PRISM Archiver minimalist UI renders and toggles Dark/Light theme', (tester) async {
     await tester.pumpWidget(const PrismArchiverApp(enableAutoUpdateCheck: false));
     await tester.pumpAndSettle();
-    expect(find.text('PRISM 압축'), findsOneWidget);
-    expect(find.text('1. 압축할 파일 및 폴더 선택'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('PRISM 압축 시작'), 250);
-    expect(find.text('PRISM 압축 시작'), findsOneWidget);
+    expect(find.text('PRISM'), findsOneWidget);
+    expect(find.text('파일 또는 폴더 추가'), findsOneWidget);
+    expect(find.text('압축하기'), findsOneWidget);
+
+    // Toggle Dark -> Light theme cleanly without errors
+    await tester.tap(find.byTooltip('라이트 모드'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('다크 모드'), findsOneWidget);
   });
 }

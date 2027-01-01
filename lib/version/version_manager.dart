@@ -71,8 +71,8 @@ class ChangelogEntry {
 }
 
 class AppVersionInfo {
-  static const String currentVersion = '1.1.0';
-  static const int buildNumber = 2;
+  static const String currentVersion = '1.2.0';
+  static const int buildNumber = 3;
   static const String codecVersion = '1.1.0';
   static const String archiveSpec = 'PRMA v1 / PRSM v2 / ZIP RFC 1951';
   static const String githubRepo = 'MinaryHub/prism-archiver';
@@ -83,6 +83,24 @@ class AppVersionInfo {
   static String get fullVersionTag => 'v$currentVersion+$buildNumber';
 
   static const List<ChangelogEntry> changelog = [
+    ChangelogEntry(
+      version: 'v1.2.0',
+      date: '2027-01-01',
+      titleKo: '심플하고 세련된 미니멀 UI 전면 개편 (다크 · 라이트 테마)',
+      titleEn: 'Minimalist Obsidian & Alabaster UI Redesign (Dark & Light)',
+      highlightsKo: [
+        '옵시디언 다크 & 알라바스터 라이트 듀얼 테마 및 상단 플로팅 필 내비게이션 적용',
+        '불필요한 장식·중복 카드를 제거한 중앙 집중 워크스페이스(maxWidth 840px) 및 모바일 전용 슬림 독',
+        '압축·풀기·인스펙터·벤치마크 전 화면의 한글 줄바꿈 및 숫자 정렬(tabular figures) 최적화',
+        '새로운 미니멀 UI 기준으로 한/영 스토어 스크린샷 40장 및 Feature Graphic 전면 갱신',
+      ],
+      highlightsEn: [
+        'New Obsidian Dark & Alabaster Light dual theme with floating segmented pill navigation',
+        'Centered minimalist workspace (maxWidth 840px) and sleek custom mobile bottom dock',
+        'Refined typography with tabular figures, concise labels, and zero awkward text wrapping',
+        'Regenerated all 40 EN/KO store screenshots and Google Play Feature Graphics for v1.2.0',
+      ],
+    ),
     ChangelogEntry(
       version: 'v1.1.0',
       date: '2027-01-01',

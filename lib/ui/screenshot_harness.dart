@@ -14,6 +14,7 @@ import 'benchmark_tab.dart';
 import 'create_tab.dart';
 import 'extract_tab.dart';
 import 'inspector_tab.dart';
+import 'prism_theme.dart';
 import 'version_dialog.dart';
 
 /// Live Flutter + real Rust FFI headless screenshot capture harness.
@@ -75,7 +76,6 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
       await Directory('${proj.path}/telemetry').create(recursive: true);
       await Directory('${proj.path}/docs').create(recursive: true);
 
-      // Build rich heterogeneous dataset (JSON + CSV + Float32 + Korean Markdown)
       final jsonBuf = StringBuffer();
       for (int i = 0; i < 1200; i++) {
         jsonBuf.writeln(
@@ -109,7 +109,7 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
       final waveFile = File('${proj.path}/telemetry/waveform.f32');
       await waveFile.writeAsBytes(waveBytes);
 
-      final archivePath = '${tmp.path}/PRISM_Dataset_v1.1.0.prism';
+      final archivePath = '${tmp.path}/PRISM_Dataset_v1.2.0.prism';
       _sampleInputs = [jsonFile.path, csvFile.path, waveFile.path, mdFile.path];
 
       _createResult = await PrismFfi.createArchive(
@@ -135,25 +135,25 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
         hasUpdate: false,
         currentVersion: AppVersionInfo.currentVersion,
         latestVersion: AppVersionInfo.currentVersion,
-        releaseTitle: 'PRISM Archiver v1.1.0 (Windows · Linux · Android)',
+        releaseTitle: 'PRISM Archiver v1.2.0 (Windows · Linux · Android)',
         releaseNotes:
-            '• End-to-End Version Manager & GitHub Releases Auto-Updater (SHA-256 verified)\n'
-            '• Android Native PackageInstaller Session API + Play Store .aab\n'
-            '• Vector Master Logo Suite & Adaptive Icons + Store Screenshots',
+            '• Minimalist Obsidian Dark & Alabaster Light UI redesign\n'
+            '• Floating segmented pill navigation & centered 840px workspace\n'
+            '• SHA-256 verified auto-updater & Google Play .aab pipeline',
         releasePageUrl: AppVersionInfo.releasesWebUrl,
-        publishedAt: '2027-01-01T04:00:00Z',
+        publishedAt: '2027-01-01T05:00:00Z',
         platformLabel: 'Linux x64 / Windows x64 / Android',
         matchedAsset: ReleaseAssetInfo(
-          name: 'PRISM-Archiver-1.1.0-linux-amd64.deb',
+          name: 'PRISM-Archiver-1.2.0-linux-amd64.deb',
           downloadUrl:
-              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.1.0/PRISM-Archiver-1.1.0-linux-amd64.deb',
+              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/PRISM-Archiver-1.2.0-linux-amd64.deb',
           sizeBytes: 9856614,
         ),
         checksumAsset: ReleaseAssetInfo(
           name: 'SHA256SUMS.txt',
           downloadUrl:
-              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.1.0/SHA256SUMS.txt',
-          sizeBytes: 720,
+              'https://github.com/MinaryHub/prism-archiver/releases/download/v1.2.0/SHA256SUMS.txt',
+          sizeBytes: 748,
         ),
       );
 
@@ -196,7 +196,6 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
           _activeJob = job;
           _status = 'Capturing ${job.folder}/${job.fileName}';
         });
-        // Give Flutter 3 frames to lay out & paint cleanly
         for (int f = 0; f < 3; f++) {
           await WidgetsBinding.instance.endOfFrame;
         }
@@ -229,16 +228,34 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
     }
   }
 
-  Widget _buildShotBody(_CaptureJob job) {
+  Widget _buildShotShell(_CaptureJob job) {
+    const p = PrismPalette.dark;
     final s = AppStrings(job.korean);
-    final wide = job.logicalW >= 840;
+    final desktopNav = job.logicalW >= 760;
+    final showSubtitle = job.logicalW >= 430;
     final tabIdx = job.shotIndex.clamp(0, 3);
 
-    final destinations = [
-      (icon: Icons.compress_rounded, label: s.t('압축하기', 'Create')),
-      (icon: Icons.unarchive_outlined, label: s.t('열기 · 풀기', 'Extract')),
-      (icon: Icons.analytics_outlined, label: s.t('PRISM 인스펙터', 'Inspector')),
-      (icon: Icons.speed_rounded, label: s.t('벤치마크', 'Benchmark')),
+    final navOptions = [
+      PrismSegmentOption<int>(
+        value: 0,
+        label: s.t('압축', 'Compress'),
+        icon: Icons.compress_rounded,
+      ),
+      PrismSegmentOption<int>(
+        value: 1,
+        label: s.t('풀기', 'Extract'),
+        icon: Icons.unarchive_outlined,
+      ),
+      PrismSegmentOption<int>(
+        value: 2,
+        label: s.t('인스펙터', 'Inspector'),
+        icon: Icons.analytics_outlined,
+      ),
+      PrismSegmentOption<int>(
+        value: 3,
+        label: s.t('벤치마크', 'Benchmark'),
+        icon: Icons.speed_rounded,
+      ),
     ];
 
     Widget mainPage;
@@ -291,151 +308,217 @@ class _ScreenshotCaptureAppState extends State<ScreenshotCaptureApp> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset('assets/icon/app_icon.png', width: 28, height: 28),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              s.t('PRISM 압축', 'PRISM Archiver'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-            ),
-            if (wide) ...[
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E7490).withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.45)),
-                ),
-                child: Text(
-                  PrismFfi.engineVersion,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFFBAE6FD)),
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: [
+      backgroundColor: p.bg,
+      body: Column(
+        children: [
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            height: 56,
+            padding: EdgeInsets.symmetric(horizontal: desktopNav ? 20 : 14),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.45)),
+              color: p.headerBg,
+              border: Border(bottom: BorderSide(color: p.border, width: 1)),
             ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                Icon(Icons.verified_rounded, size: 14, color: Color(0xFF4ADE80)),
-                SizedBox(width: 4),
-                Text('v${AppVersionInfo.currentVersion}',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(7),
+                      child: Image.asset('assets/icon/app_icon.png', width: 26, height: 26),
+                    ),
+                    const SizedBox(width: 9),
+                    Text(
+                      'PRISM',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                    if (showSubtitle) ...[
+                      const SizedBox(width: 5),
+                      Text(
+                        s.t('압축', 'Archiver'),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (desktopNav)
+                  Expanded(
+                    child: Center(
+                      child: PrismSegmentedPills<int>(
+                        options: navOptions,
+                        value: tabIdx,
+                        onChanged: (_) {},
+                        compact: job.logicalW < 920,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 9),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: p.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Text(
+                        'v${AppVersionInfo.currentVersion}',
+                        style: tabularStyle(
+                          TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: p.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Icon(Icons.light_mode_outlined,
+                          size: 15, color: p.textSecondary),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: p.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Text(
+                        job.korean ? 'KO' : 'EN',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 840),
+                child: mainPage,
+              ),
+            ),
+          ),
+          if (!desktopNav)
+            Container(
+              height: 58,
+              decoration: BoxDecoration(
+                color: p.surface,
+                border: Border(top: BorderSide(color: p.border, width: 1)),
+              ),
+              child: Row(
+                children: navOptions.map((opt) {
+                  final active = tabIdx == opt.value;
+                  return Expanded(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (active)
+                          Positioned(
+                            top: 0,
+                            left: 22,
+                            right: 22,
+                            child: Container(
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: p.accent,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(opt.icon,
+                                size: 20,
+                                color: active ? p.accent : p.textMuted),
+                            const SizedBox(height: 3),
+                            Text(
+                              opt.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight:
+                                    active ? FontWeight.w600 : FontWeight.w500,
+                                color: active ? p.textPrimary : p.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
         ],
       ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: tabIdx,
-                  extended: job.logicalW >= 1100,
-                  backgroundColor: const Color(0xFF0F172A),
-                  onDestinationSelected: (_) {},
-                  destinations: destinations
-                      .map((d) => NavigationRailDestination(
-                            icon: Icon(d.icon),
-                            label: Text(d.label),
-                          ))
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1, color: Colors.white10),
-                Expanded(child: mainPage),
-              ],
-            )
-          : mainPage,
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: tabIdx,
-              backgroundColor: const Color(0xFF0F172A),
-              onDestinationSelected: (_) {},
-              destinations: destinations
-                  .map((d) => NavigationDestination(
-                        icon: Icon(d.icon),
-                        label: d.label,
-                      ))
-                  .toList(),
-            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF38BDF8);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-    ).copyWith(
-      surface: const Color(0xFF0B1120),
-      surfaceContainerHighest: const Color(0xFF162033),
-    );
-
-    final theme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: const Color(0xFF0B1120),
-      cardTheme: CardThemeData(
-        color: const Color(0xFF111B2E),
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Colors.white10),
-        ),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0F172A),
-        elevation: 0,
-        centerTitle: false,
-      ),
-    );
-
     final job = _activeJob;
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: theme,
-      home: !_ready || job == null
-          ? Scaffold(body: Center(child: Text(_status)))
-          : OverflowBox(
-              alignment: Alignment.topLeft,
-              minWidth: 0,
-              maxWidth: double.infinity,
-              minHeight: 0,
-              maxHeight: double.infinity,
-              child: RepaintBoundary(
-                key: _boundaryKey,
-                child: SizedBox(
-                  width: job.logicalW,
-                  height: job.logicalH,
-                  child: MediaQuery(
-                    data: MediaQueryData(
-                      size: Size(job.logicalW, job.logicalH),
-                      devicePixelRatio: job.dpr,
+    return PrismThemeScope(
+      palette: PrismPalette.dark,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: PrismPalette.buildThemeData(true),
+        home: !_ready || job == null
+            ? Scaffold(body: Center(child: Text(_status)))
+            : OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: 0,
+                maxWidth: double.infinity,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: RepaintBoundary(
+                  key: _boundaryKey,
+                  child: SizedBox(
+                    width: job.logicalW,
+                    height: job.logicalH,
+                    child: MediaQuery(
+                      data: MediaQueryData(
+                        size: Size(job.logicalW, job.logicalH),
+                        devicePixelRatio: job.dpr,
+                      ),
+                      child: _buildShotShell(job),
                     ),
-                    child: _buildShotBody(job),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }

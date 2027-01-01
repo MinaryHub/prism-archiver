@@ -2,10 +2,10 @@
   <img src="logo/png/logo-dark.png" alt="PRISM Archiver" width="620" />
 </p>
 
-# PRISM Archiver (`PRISM 압축`) v1.1.0
+# PRISM Archiver (`PRISM 압축`) v1.2.0
 
-> 차세대 무손실 데이터 압축 엔진 **[MinaryHub/PRISM](https://github.com/MinaryHub/PRISM)** (`prism-codec v1.1.0`)으로 만든 크로스플랫폼 압축 및 풀기 프로그램
-> **Windows · Linux · Android** 공식 설치파일 & Google Play `.aab` 제공 · `.prism` / `.prsm` / `.zip` · AES-256-GCM 암호화 · 인앱 자동 업데이트
+> 차세대 무손실 데이터 압축 엔진 **[MinaryHub/PRISM](https://github.com/MinaryHub/PRISM)** (`prism-codec v1.1.0`)으로 만든 심플하고 세련된 크로스플랫폼 압축·풀기 프로그램
+> **Windows · Linux · Android** 공식 설치파일 & Google Play `.aab` · 다크/라이트 미니멀 UI · `.prism` / `.prsm` / `.zip` · AES-256-GCM 암호화 · 자동 업데이트
 
 <p align="center">
   <img src="screenshots/ko/play-feature-graphic-1024x500.png" alt="PRISM Archiver Feature Graphic" width="760" />
@@ -36,13 +36,13 @@
 
 | 플랫폼 | 설치파일 | 설치 방법 |
 |---|---|---|
-| **Windows (x64 설치형)** | `PRISM-Archiver-1.1.0-windows-x64-setup.exe` | 설치 마법사 실행 (`.prism`/`.prsm` 파일 연결 지원) |
-| **Windows (포터블)** | `PRISM-Archiver-1.1.0-windows-x64-portable.zip` | 압축 해제 후 `prism_archiver.exe` 실행 |
-| **Linux (Debian/Ubuntu)** | `PRISM-Archiver-1.1.0-linux-amd64.deb` | `sudo apt install ./PRISM-Archiver-1.1.0-linux-amd64.deb` |
-| **Linux (AppImage)** | `PRISM-Archiver-1.1.0-linux-x86_64.AppImage` | `chmod +x *.AppImage && ./PRISM-Archiver-1.1.0-linux-x86_64.AppImage` |
-| **Linux (tar.gz)** | `PRISM-Archiver-1.1.0-linux-x86_64.tar.gz` | 압축 해제 후 `./prism_archiver` 실행 |
-| **Android (APK)** | `PRISM-Archiver-1.1.0-android.apk` | 기기에서 APK 설치 (영구 릴리즈 키스토어 서명, `arm64-v8a` & `x86_64` 내장) |
-| **Android (Google Play)** | `PRISM-Archiver-1.1.0-android-playstore.aab` | Google Play Console 업로드용 공식 App Bundle |
+| **Windows (x64 설치형)** | `PRISM-Archiver-1.2.0-windows-x64-setup.exe` | 설치 마법사 실행 (`.prism`/`.prsm` 파일 연결 지원) |
+| **Windows (포터블)** | `PRISM-Archiver-1.2.0-windows-x64-portable.zip` | 압축 해제 후 `prism_archiver.exe` 실행 |
+| **Linux (Debian/Ubuntu)** | `PRISM-Archiver-1.2.0-linux-amd64.deb` | `sudo apt install ./PRISM-Archiver-1.2.0-linux-amd64.deb` |
+| **Linux (AppImage)** | `PRISM-Archiver-1.2.0-linux-x86_64.AppImage` | `chmod +x *.AppImage && ./PRISM-Archiver-1.2.0-linux-x86_64.AppImage` |
+| **Linux (tar.gz)** | `PRISM-Archiver-1.2.0-linux-x86_64.tar.gz` | 압축 해제 후 `./prism_archiver` 실행 |
+| **Android (APK)** | `PRISM-Archiver-1.2.0-android.apk` | 기기에서 APK 설치 (영구 릴리즈 키스토어 서명, `arm64-v8a` & `x86_64` 내장) |
+| **Android (Google Play)** | `PRISM-Archiver-1.2.0-android-playstore.aab` | Google Play Console 업로드용 공식 App Bundle |
 
 ---
 

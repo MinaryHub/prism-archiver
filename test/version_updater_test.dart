@@ -111,15 +111,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('버전관리 및 자동 업데이트'), findsOneWidget);
+    expect(find.text('버전 및 자동 업데이트'), findsOneWidget);
     expect(find.text('업데이트 확인'), findsOneWidget);
 
     await tester.tap(find.text('변경 이력'));
     await tester.pumpAndSettle();
+    expect(find.text('v1.2.0'), findsOneWidget);
     expect(find.text('v1.1.0'), findsOneWidget);
     expect(find.text('v1.0.0'), findsOneWidget);
 
-    await tester.tap(find.text('엔진 · 규격'));
+    await tester.tap(find.text('규격'));
     await tester.pumpAndSettle();
     expect(find.textContaining('AES-256-GCM'), findsOneWidget);
   });

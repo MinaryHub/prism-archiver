@@ -2,6 +2,14 @@
 
 All notable changes to **PRISM Archiver (`PRISM 압축`)** are documented in this file.
 
+## [1.2.0] - 2027-01-01
+### Changed
+- **Minimalist & Sleek UI Redesign (`UI 전면 개편`)**:
+  - Introduced the **Obsidian Dark & Alabaster Light** design system (`lib/ui/prism_theme.dart`) with 1-click theme switching in the top bar.
+  - Replaced the heavy left `NavigationRail` and stacked Material cards with a slim `56px` top bar, floating segmented pill navigation, centered `840px` workspace, and slim `58px` mobile dock.
+  - Streamlined Create, Browse/Extract, PRISM Block Inspector, Benchmark Lab, and Version Manager modals with tabular numeric alignment, concise KO/EN copy, and zero awkward mobile line breaks.
+  - Regenerated all 40 EN/KO store screenshots and Google Play Feature Graphics (`1024×500`) showcasing the new UI.
+
 ## [1.1.0] - 2027-01-01
 ### Added
 - **End-to-End Version Management & Cross-Platform Auto-Updater (`버전관리`)**:

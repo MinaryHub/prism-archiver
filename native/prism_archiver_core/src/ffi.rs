@@ -11,7 +11,7 @@ use crate::ops::{
 };
 use crate::{progress_snapshot, request_cancel, ArchiverError};
 
-const ENGINE_VERSION_CSTR: &[u8] = b"PRISM Archiver Engine 1.1.0 (prism-codec 1.1.0)\0";
+const ENGINE_VERSION_CSTR: &[u8] = b"PRISM Archiver Engine 1.2.0 (prism-codec 1.1.0)\0";
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]

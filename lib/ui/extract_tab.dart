@@ -8,6 +8,7 @@ import '../ffi/prism_ffi.dart';
 import '../l10n/strings.dart';
 import '../models/archive_models.dart';
 import 'path_browser_dialog.dart';
+import 'prism_theme.dart';
 
 class ExtractBrowseTab extends StatefulWidget {
   final AppStrings s;
@@ -58,13 +59,16 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.inspection?.archivePath != widget.inspection?.archivePath) {
       _selected.clear();
-      _lastVerify = null;
+      _lastVerify = widget.initialVerify;
       _lastExtract = null;
       final arch = widget.inspection?.archivePath;
       if (arch != null && !Platform.isAndroid) {
         final f = File(arch);
         final sep = Platform.pathSeparator;
-        final stem = f.path.split(sep).last.replaceAll(RegExp(r'\.(prism|prsm|zip)$', caseSensitive: false), '');
+        final stem = f.path
+            .split(sep)
+            .last
+            .replaceAll(RegExp(r'\.(prism|prsm|zip)$', caseSensitive: false), '');
         _destDirCtrl.text = '${f.parent.path}$sep${stem}_extracted';
       }
     }
@@ -136,7 +140,7 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
       final res = await runWithProgressDialog<VerifyResult>(
         context: context,
         s: s,
-        title: s.t('무결성 검사 중', 'Verifying Archive'),
+        title: s.t('무결성 검사', 'Verifying'),
         task: () => PrismFfi.verifyArchive(
           archivePath: info.archivePath,
           password: widget.currentPassword,
@@ -146,8 +150,12 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
         setState(() => _lastVerify = res);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(s.t('무결성 검사 통과! (${res.verifiedFiles}개 파일)', 'Verification PASSED (${res.verifiedFiles} files)')),
-            backgroundColor: Colors.green.shade800,
+            content: Text(
+              s.t(
+                '무결성 통과 · ${res.verifiedFiles}개 파일',
+                'Integrity verified · ${res.verifiedFiles} files',
+              ),
+            ),
           ),
         );
       }
@@ -167,14 +175,7 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
     final info = widget.inspection;
     if (info == null) return;
     final s = widget.s;
-    if (selectedOnly && _selected.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(s.t('추출할 항목을 체크하세요.', 'Select entries to extract first.')),
-        ),
-      );
-      return;
-    }
+    if (selectedOnly && _selected.isEmpty) return;
 
     String dest = _destDirCtrl.text.trim();
     if (dest.isEmpty) {
@@ -188,8 +189,8 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
         context: context,
         s: s,
         title: selectedOnly
-            ? s.t('선택 항목 압축 해제 중', 'Extracting Selected')
-            : s.t('전체 압축 해제 중', 'Extracting All'),
+            ? s.t('선택 항목 풀기', 'Extracting Selected')
+            : s.t('압축 풀기', 'Extracting'),
         task: () => PrismFfi.extractArchive(
           archivePath: info.archivePath,
           outputDir: dest,
@@ -203,11 +204,10 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
           SnackBar(
             content: Text(
               s.t(
-                '압축 해제 완료: ${res.extractedFiles}개 파일 (${formatBytes(res.extractedBytes)})',
-                'Extracted ${res.extractedFiles} files (${formatBytes(res.extractedBytes)})',
+                '해제 완료 · ${res.extractedFiles}개 파일 (${formatBytes(res.extractedBytes)})',
+                'Extracted · ${res.extractedFiles} files (${formatBytes(res.extractedBytes)})',
               ),
             ),
-            backgroundColor: const Color(0xFF0E7490),
           ),
         );
       }
@@ -225,336 +225,403 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PrismPalette.of(context);
     final s = widget.s;
     final info = widget.inspection;
-    final theme = Theme.of(context);
+    final compact = MediaQuery.of(context).size.width < 560;
+    final pad = compact ? 14.0 : 24.0;
     final query = _searchCtrl.text.trim().toLowerCase();
 
-    final filteredEntries = info == null
+    final filtered = info == null
         ? const <ArchiveEntryInfo>[]
         : info.entries
             .where((e) => query.isEmpty || e.path.toLowerCase().contains(query))
             .toList();
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        // Open bar
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
+    if (info == null) {
+      return ListView(
+        padding: EdgeInsets.all(pad),
+        children: [
+          PrismSurface(
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? 34 : 48,
+              horizontal: 20,
+            ),
+            child: Column(
               children: [
-                FilledButton.icon(
-                  onPressed: _pickArchiveFile,
-                  icon: const Icon(Icons.folder_open_rounded, size: 18),
-                  label: Text(s.t('압축 파일 열기 (.prism / .prsm / .zip)', 'Open Archive')),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _pickViaBuiltIn,
-                  icon: const Icon(Icons.explore_outlined, size: 18),
-                  label: Text(s.t('내장 탐색기', 'Built-in Browser')),
-                ),
-                if (info != null) ...[
-                  FilledButton.tonalIcon(
-                    onPressed: _verifyCurrent,
-                    icon: const Icon(Icons.verified_user_outlined, size: 18),
-                    label: Text(s.t('무결성 검증', 'Verify')),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: p.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.accent.withValues(alpha: 0.3)),
                   ),
-                  if (info.blocks.isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: widget.onJumpToInspector,
-                      icon: const Icon(Icons.analytics_outlined, size: 18),
-                      label: Text(s.t('블록 분석 보기', 'Block Inspector')),
+                  child: Icon(Icons.unarchive_outlined, size: 22, color: p.accent),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  s.t('압축 파일 열기', 'Open Archive'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  s.t(
+                    '.prism · .prsm · .zip 탐색 및 무손실 풀기',
+                    'Browse, verify & extract .prism · .prsm · .zip',
+                  ),
+                  style: TextStyle(fontSize: 13, color: p.textSecondary),
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    PrismPrimaryButton(
+                      onPressed: _pickArchiveFile,
+                      icon: Icons.folder_open_rounded,
+                      label: s.t('파일 선택', 'Choose File'),
+                      height: 38,
                     ),
-                ],
+                    PrismGhostButton(
+                      onPressed: _pickViaBuiltIn,
+                      icon: Icons.explore_outlined,
+                      label: s.t('탐색기', 'Browser'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-        ),
-
-        if (info == null) ...[
-          const SizedBox(height: 20),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-              child: Column(
-                children: [
-                  const Icon(Icons.unarchive_outlined, size: 48, color: Color(0xFF38BDF8)),
-                  const SizedBox(height: 12),
-                  Text(
-                    s.t('열려 있는 압축 파일이 없습니다', 'No Archive Opened'),
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    s.t(
-                      '.prism(다중·암호화), .prsm(PRISM 스트림), .zip 파일을 열어 목록 확인 및 선택 해제를 할 수 있습니다.',
-                      'Open any .prism, .prsm, or .zip archive to browse entries, verify checksums, and extract.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white60),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ] else ...[
-          const SizedBox(height: 14),
-          // Archive Summary Banner
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    info.archivePath.split(Platform.pathSeparator).last,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(info.archivePath,
-                      style: const TextStyle(fontSize: 11, color: Colors.white54)),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      Chip(label: Text(info.format.toUpperCase())),
-                      if (info.solid) Chip(label: Text(s.t('솔리드', 'Solid'))),
-                      if (info.encrypted)
-                        const Chip(
-                          avatar: Icon(Icons.lock, size: 15),
-                          label: Text('AES-256-GCM'),
-                        ),
-                      Chip(
-                        label: Text(
-                          '${formatBytes(info.originalSize)} → ${formatBytes(info.compressedSize)} (${info.ratio.toStringAsFixed(2)}x)',
-                        ),
-                      ),
-                      Chip(label: Text('${info.bpb.toStringAsFixed(2)} bpb')),
-                      Chip(
-                        label: Text('${info.fileCount} files / ${info.dirCount} dirs'),
-                      ),
-                    ],
-                  ),
-                  if (_lastVerify != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.green.withValues(alpha: 0.14),
-                        border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.4)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.verified, color: Color(0xFF4ADE80), size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _lastVerify!.message,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Entries Browser
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchCtrl,
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search, size: 18),
-                            hintText: s.t('내부 파일 검색...', 'Filter entries...'),
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            if (_selected.length == filteredEntries.length) {
-                              _selected.clear();
-                            } else {
-                              _selected
-                                ..clear()
-                                ..addAll(filteredEntries.map((e) => e.path));
-                            }
-                          });
-                        },
-                        child: Text(
-                          _selected.length == filteredEntries.length && filteredEntries.isNotEmpty
-                              ? s.t('선택 해제', 'Deselect All')
-                              : s.t('전체 선택', 'Select All'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    constraints: const BoxConstraints(maxHeight: 300),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: filteredEntries.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (_, idx) {
-                        final e = filteredEntries[idx];
-                        final checked = _selected.contains(e.path);
-                        return CheckboxListTile(
-                          dense: true,
-                          value: checked,
-                          onChanged: (v) {
-                            setState(() {
-                              if (v == true) {
-                                _selected.add(e.path);
-                              } else {
-                                _selected.remove(e.path);
-                              }
-                            });
-                          },
-                          secondary: Icon(
-                            e.isDir ? Icons.folder_rounded : Icons.insert_drive_file_outlined,
-                            color: e.isDir ? const Color(0xFF38BDF8) : Colors.white70,
-                            size: 20,
-                          ),
-                          title: Text(e.path, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(
-                            e.isDir
-                                ? s.t('폴더', 'Directory')
-                                : '${formatBytes(e.size)} → ${formatBytes(e.compressedSize)}  |  CRC32: ${e.crcHex}',
-                            style: const TextStyle(fontSize: 11, color: Colors.white60),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Extract Action Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.t('압축 풀기 대상 폴더', 'Extract Destination'),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _destDirCtrl,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: _pickDestDir,
-                        icon: const Icon(Icons.folder_open, size: 18),
-                        label: Text(s.t('폴더 선택', 'Choose')),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => _extract(selectedOnly: false),
-                        icon: const Icon(Icons.unarchive_rounded),
-                        label: Text(s.t('전체 풀기', 'Extract All')),
-                      ),
-                      if (info.format != 'prsm')
-                        FilledButton.tonalIcon(
-                          onPressed: _selected.isEmpty
-                              ? null
-                              : () => _extract(selectedOnly: true),
-                          icon: const Icon(Icons.checklist_rounded),
-                          label: Text(
-                            s.t('선택 항목 풀기 (${_selected.length})', 'Extract Selected (${_selected.length})'),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (_lastExtract != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: const Color(0xFF0F2940),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle, color: Color(0xFF4ADE80)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              '${_lastExtract!.outputDir}\n${_lastExtract!.extractedFiles} files, ${_lastExtract!.extractedDirs} dirs (${formatBytes(_lastExtract!.extractedBytes)}) · ${_lastExtract!.speedMbps.toStringAsFixed(1)} MB/s',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          if (_lastExtract!.extractedPaths.isNotEmpty)
-                            IconButton(
-                              tooltip: s.t('추출 파일 공유', 'Share Extracted'),
-                              icon: const Icon(Icons.share_outlined),
-                              onPressed: () async {
-                                final shareFiles = _lastExtract!.extractedPaths
-                                    .take(10)
-                                    .map((p) => XFile(p))
-                                    .toList();
-                                try {
-                                  await SharePlus.instance
-                                      .share(ShareParams(files: shareFiles));
-                                } catch (_) {}
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
         ],
+      );
+    }
+
+    final fileName = info.archivePath.split(Platform.pathSeparator).last;
+
+    return ListView(
+      padding: EdgeInsets.all(pad),
+      children: [
+        // 1. Archive Header Strip
+        PrismSurface(
+          padding: EdgeInsets.all(compact ? 14 : 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PrismGhostButton(
+                    onPressed: _pickArchiveFile,
+                    icon: Icons.swap_horiz_rounded,
+                    label: s.t('변경', 'Open'),
+                    height: 32,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  PrismBadge(label: info.format.toUpperCase(), color: p.accent),
+                  if (info.solid) PrismBadge(label: s.t('솔리드', 'Solid')),
+                  if (info.encrypted)
+                    PrismBadge(
+                      icon: Icons.lock_rounded,
+                      label: 'AES-256',
+                      color: p.success,
+                    ),
+                  PrismBadge(
+                    label: '${info.ratio.toStringAsFixed(2)}× · ${info.bpb.toStringAsFixed(2)} bpb',
+                  ),
+                  if (_lastVerify != null)
+                    PrismBadge(
+                      icon: Icons.verified_rounded,
+                      label: s.t('무결성 확인', 'Verified'),
+                      color: p.success,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '${info.fileCount} files · ${formatBytes(info.originalSize)} → ${formatBytes(info.compressedSize)}',
+                    style: tabularStyle(
+                      TextStyle(fontSize: 12.5, color: p.textSecondary),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  PrismGhostButton(
+                    onPressed: _verifyCurrent,
+                    icon: Icons.verified_user_outlined,
+                    label: s.t('무결성 검사', 'Verify'),
+                    height: 30,
+                  ),
+                  if (info.blocks.isNotEmpty)
+                    PrismGhostButton(
+                      onPressed: widget.onJumpToInspector,
+                      icon: Icons.analytics_outlined,
+                      label: s.t('블록 보기', 'Blocks'),
+                      height: 30,
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 2. Finder-Style Entry List
+        PrismSurface(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: (_) => setState(() {}),
+                      style: TextStyle(fontSize: 13, color: p.textPrimary),
+                      decoration: InputDecoration(
+                        prefixIcon: Icon(Icons.search_rounded, size: 17, color: p.textMuted),
+                        hintText: s.t('파일 검색...', 'Filter entries...'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PrismGhostButton(
+                    height: 36,
+                    onPressed: () {
+                      setState(() {
+                        if (_selected.length == filtered.length && filtered.isNotEmpty) {
+                          _selected.clear();
+                        } else {
+                          _selected
+                            ..clear()
+                            ..addAll(filtered.map((e) => e.path));
+                        }
+                      });
+                    },
+                    label: _selected.length == filtered.length && filtered.isNotEmpty
+                        ? s.t('해제', 'None')
+                        : s.t('전체 선택', 'Select All'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                constraints: const BoxConstraints(maxHeight: 280),
+                decoration: BoxDecoration(
+                  color: p.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: p.border),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => Divider(height: 1, color: p.border),
+                  itemBuilder: (_, idx) {
+                    final e = filtered[idx];
+                    final checked = _selected.contains(e.path);
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          if (checked) {
+                            _selected.remove(e.path);
+                          } else {
+                            _selected.add(e.path);
+                          }
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: Checkbox(
+                                value: checked,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                onChanged: (v) {
+                                  setState(() {
+                                    if (v == true) {
+                                      _selected.add(e.path);
+                                    } else {
+                                      _selected.remove(e.path);
+                                    }
+                                  });
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              e.isDir
+                                  ? Icons.folder_rounded
+                                  : Icons.insert_drive_file_outlined,
+                              size: 16,
+                              color: e.isDir ? p.accent : p.textSecondary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                e.path,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: p.textPrimary,
+                                  fontWeight: e.isDir ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              e.isDir ? '—' : formatBytes(e.size),
+                              style: tabularStyle(
+                                TextStyle(fontSize: 12, color: p.textSecondary),
+                              ),
+                            ),
+                            if (!compact && !e.isDir) ...[
+                              const SizedBox(width: 12),
+                              Text(
+                                e.crcHex,
+                                style: tabularStyle(
+                                  TextStyle(
+                                    fontSize: 11,
+                                    color: p.textMuted,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 3. Extract Destination & Action Dock
+        PrismSurface(
+          padding: EdgeInsets.all(compact ? 14 : 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _destDirCtrl,
+                      style: TextStyle(fontSize: 13, color: p.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: s.t('압축 해제 폴더', 'Destination folder'),
+                        prefixIcon: IconButton(
+                          icon: Icon(Icons.folder_open_rounded,
+                              size: 17, color: p.textSecondary),
+                          onPressed: _pickDestDir,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  PrismPrimaryButton(
+                    onPressed: () => _extract(selectedOnly: false),
+                    icon: Icons.unarchive_rounded,
+                    label: s.t('전체 풀기', 'Extract All'),
+                    height: 40,
+                  ),
+                  if (info.format != 'prsm')
+                    PrismGhostButton(
+                      onPressed: _selected.isEmpty
+                          ? null
+                          : () => _extract(selectedOnly: true),
+                      icon: Icons.checklist_rounded,
+                      label: s.t(
+                        '선택 풀기 (${_selected.length})',
+                        'Extract (${_selected.length})',
+                      ),
+                      height: 40,
+                    ),
+                ],
+              ),
+              if (_lastExtract != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: p.successSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: p.success.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, size: 17, color: p.success),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${_lastExtract!.extractedFiles} files · ${formatBytes(_lastExtract!.extractedBytes)} · ${_lastExtract!.speedMbps.toStringAsFixed(1)} MB/s',
+                          style: tabularStyle(
+                            TextStyle(fontSize: 12.5, color: p.textPrimary),
+                          ),
+                        ),
+                      ),
+                      if (_lastExtract!.extractedPaths.isNotEmpty)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.share_outlined, size: 17, color: p.textPrimary),
+                          onPressed: () async {
+                            final files = _lastExtract!.extractedPaths
+                                .take(10)
+                                .map((fp) => XFile(fp))
+                                .toList();
+                            try {
+                              await SharePlus.instance.share(ShareParams(files: files));
+                            } catch (_) {}
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

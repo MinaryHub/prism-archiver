@@ -5,6 +5,7 @@ import '../ffi/prism_ffi.dart';
 import '../l10n/strings.dart';
 import '../models/archive_models.dart';
 import 'path_browser_dialog.dart';
+import 'prism_theme.dart';
 
 class BenchmarkLabTab extends StatefulWidget {
   final AppStrings s;
@@ -57,10 +58,11 @@ class _BenchmarkLabTabState extends State<BenchmarkLabTab> {
 
   Future<void> _run({required bool useBuiltInSample}) async {
     final s = widget.s;
-    final inputs = useBuiltInSample ? const <String>[] : List<String>.from(_customInputs);
+    final inputs =
+        useBuiltInSample ? const <String>[] : List<String>.from(_customInputs);
     if (!useBuiltInSample && inputs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.t('벤치마크할 파일을 먼저 선택하세요.', 'Select a file first.'))),
+        SnackBar(content: Text(s.t('파일을 먼저 선택하세요.', 'Select a file first.'))),
       );
       return;
     }
@@ -69,7 +71,7 @@ class _BenchmarkLabTabState extends State<BenchmarkLabTab> {
       final res = await runWithProgressDialog<BenchmarkResult>(
         context: context,
         s: s,
-        title: s.t('PRISM vs ZIP 벤치마크 실행 중', 'Running PRISM vs ZIP Benchmark'),
+        title: s.t('벤치마크 실행 중', 'Running Benchmark'),
         task: () => PrismFfi.runBenchmark(inputPaths: inputs),
       );
       if (res != null && mounted) {
@@ -89,180 +91,218 @@ class _BenchmarkLabTabState extends State<BenchmarkLabTab> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PrismPalette.of(context);
     final s = widget.s;
-    final theme = Theme.of(context);
     final res = _result;
+    final compact = MediaQuery.of(context).size.width < 560;
+    final pad = compact ? 14.0 : 24.0;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(pad),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.speed_rounded, color: Color(0xFF4ADE80)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        s.t('PRISM vs ZIP 실시간 압축 성능 비교', 'PRISM vs ZIP Live Benchmark Lab'),
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        // Concise Header Card
+        PrismSurface(
+          padding: EdgeInsets.all(compact ? 14 : 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.speed_rounded, size: 19, color: p.accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      s.t('엔진 성능 비교', 'Engine Benchmark'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  s.t(
-                    'PRISM -1 (Fast), PRISM -3 (Balanced), PRISM -9 (Ultra)와 표준 ZIP(Deflate -6)의 압축률·BPB·속도 및 100% 비트 일치 복원 여부를 즉시 비교합니다.',
-                    'Compare compression ratio, BPB, throughput, and 100% lossless verification across PRISM -1/-3/-9 vs standard ZIP Deflate.',
                   ),
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                s.t(
+                  'PRISM 프리셋(-1/-3/-9)과 표준 ZIP의 압축률 · 속도 비교',
+                  'Compare PRISM (-1/-3/-9) against ZIP Deflate with bit-exact checks',
                 ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => _run(useBuiltInSample: true),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(
-                        s.t('내장 혼합 샘플로 바로 비교 (JSON+CSV+Float32)', 'Run Built-in Mixed Sample'),
-                      ),
+                style: TextStyle(fontSize: 12.5, color: p.textSecondary),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  PrismPrimaryButton(
+                    onPressed: () => _run(useBuiltInSample: true),
+                    icon: Icons.play_arrow_rounded,
+                    label: s.t('샘플 실행', 'Run Sample'),
+                    height: 38,
+                  ),
+                  PrismGhostButton(
+                    onPressed: _pickBenchFile,
+                    icon: Icons.file_open_outlined,
+                    label: _customInputs.isEmpty
+                        ? s.t('파일 선택', 'Pick File')
+                        : s.t('선택됨 (${_customInputs.length})', 'Selected (${_customInputs.length})'),
+                  ),
+                  if (_customInputs.isNotEmpty)
+                    PrismGhostButton(
+                      onPressed: () => _run(useBuiltInSample: false),
+                      icon: Icons.science_outlined,
+                      label: s.t('선택 실행', 'Run Selected'),
+                      tint: p.accent,
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _pickBenchFile,
-                      icon: const Icon(Icons.file_open_outlined, size: 18),
-                      label: Text(
-                        _customInputs.isEmpty
-                            ? s.t('내 파일 선택', 'Choose Custom File')
-                            : s.t('선택됨 (${_customInputs.length})', 'Selected (${_customInputs.length})'),
-                      ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        if (res != null) ...[
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    res.sourceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.textSecondary,
                     ),
-                    if (_customInputs.isNotEmpty)
-                      FilledButton.tonalIcon(
-                        onPressed: () => _run(useBuiltInSample: false),
-                        icon: const Icon(Icons.science_outlined, size: 18),
-                        label: Text(s.t('선택 파일 벤치마크 실행', 'Benchmark Selected')),
-                      ),
-                  ],
+                  ),
                 ),
+                const SizedBox(width: 8),
+                PrismBadge(label: formatBytes(res.originalSize)),
               ],
             ),
           ),
-        ),
-        if (res != null) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${res.sourceLabel}  (${formatBytes(res.originalSize)})',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 14),
-                  ...res.rows.map((row) {
-                    final maxRatio = res.rows
-                        .map((r) => r.ratio)
-                        .fold<double>(1.0, (a, b) => a > b ? a : b);
-                    final barFrac = (row.ratio / maxRatio).clamp(0.05, 1.0);
-                    final isPrism = row.format == 'prism';
-                    final barColor = isPrism
-                        ? (row.level == 9
-                            ? const Color(0xFFA78BFA)
-                            : row.level == 3
-                                ? const Color(0xFF38BDF8)
-                                : const Color(0xFF4ADE80))
-                        : const Color(0xFF94A3B8);
+          ...res.rows.map((row) {
+            final maxRatio = res.rows
+                .map((r) => r.ratio)
+                .fold<double>(1.0, (a, b) => a > b ? a : b);
+            final barFrac = (row.ratio / maxRatio).clamp(0.06, 1.0);
+            final isPrism = row.format == 'prism';
+            final barColor = isPrism
+                ? (row.level == 9
+                    ? const Color(0xFFA78BFA)
+                    : row.level == 3
+                        ? p.accent
+                        : p.success)
+                : p.textMuted;
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isPrism
-                              ? barColor.withValues(alpha: 0.45)
-                              : Colors.white12,
-                        ),
-                        color: Colors.white.withValues(alpha: 0.025),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: PrismSurface(
+                padding: const EdgeInsets.all(14),
+                borderColor:
+                    isPrism && row.level == 9 ? barColor.withValues(alpha: 0.45) : p.border,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Row(
                             children: [
-                              Expanded(
+                              Flexible(
                                 child: Text(
                                   row.label,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.textPrimary,
+                                  ),
                                 ),
                               ),
-                              if (row.verified)
-                                const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.verified, size: 15, color: Color(0xFF4ADE80)),
-                                    SizedBox(width: 4),
-                                    Text('100% Bit-Exact',
-                                        style: TextStyle(fontSize: 11, color: Color(0xFF4ADE80))),
-                                  ],
-                                ),
+                              if (row.verified) ...[
+                                const SizedBox(width: 7),
+                                Icon(Icons.verified_rounded,
+                                    size: 14, color: p.success),
+                              ],
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: LinearProgressIndicator(
-                              value: barFrac,
-                              minHeight: 10,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${row.ratio.toStringAsFixed(2)}×',
+                          style: tabularStyle(
+                            TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                               color: barColor,
-                              backgroundColor: Colors.white10,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 14,
-                            runSpacing: 4,
-                            children: [
-                              Text(
-                                '${formatBytes(row.compressedSize)} (${row.ratio.toStringAsFixed(2)}x)',
-                                style: TextStyle(fontWeight: FontWeight.bold, color: barColor),
-                              ),
-                              Text('${row.bpb.toStringAsFixed(3)} bpb',
-                                  style: const TextStyle(fontSize: 12)),
-                              Text(
-                                'Comp: ${row.compressMbps.toStringAsFixed(1)} MB/s',
-                                style: const TextStyle(fontSize: 12, color: Colors.white70),
-                              ),
-                              Text(
-                                'Dec: ${row.decompressMbps.toStringAsFixed(1)} MB/s',
-                                style: const TextStyle(fontSize: 12, color: Colors.white70),
-                              ),
-                            ],
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          formatBytes(row.compressedSize),
+                          style: tabularStyle(
+                            TextStyle(fontSize: 12.5, color: p.textSecondary),
                           ),
-                          if (row.winners.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              row.winners,
-                              style: const TextStyle(fontSize: 11, color: Colors.white54),
-                            ),
-                          ],
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: barFrac,
+                        minHeight: 5,
+                        color: barColor,
+                        backgroundColor: p.surfaceSubtle,
                       ),
-                    );
-                  }),
-                ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 3,
+                      children: [
+                        Text(
+                          '${row.bpb.toStringAsFixed(3)} bpb',
+                          style: tabularStyle(
+                            TextStyle(fontSize: 12, color: p.textPrimary),
+                          ),
+                        ),
+                        Text(
+                          '${s.t('압축', 'Comp')} ${row.compressMbps.toStringAsFixed(1)} MB/s',
+                          style: tabularStyle(
+                            TextStyle(fontSize: 12, color: p.textSecondary),
+                          ),
+                        ),
+                        Text(
+                          '${s.t('해제', 'Dec')} ${row.decompressMbps.toStringAsFixed(1)} MB/s',
+                          style: tabularStyle(
+                            TextStyle(fontSize: 12, color: p.textSecondary),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (row.winners.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        row.winners,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: p.textMuted),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ],
     );
