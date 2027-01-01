@@ -73,7 +73,7 @@ void main() {
   });
 
   testWidgets('PRISM Archiver UI renders main navigation and Create tab', (tester) async {
-    await tester.pumpWidget(const PrismArchiverApp());
+    await tester.pumpWidget(const PrismArchiverApp(enableAutoUpdateCheck: false));
     await tester.pumpAndSettle();
     expect(find.text('PRISM 압축'), findsOneWidget);
     expect(find.text('1. 압축할 파일 및 폴더 선택'), findsOneWidget);

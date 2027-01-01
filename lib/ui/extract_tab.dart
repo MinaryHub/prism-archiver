@@ -15,6 +15,7 @@ class ExtractBrowseTab extends StatefulWidget {
   final String? currentPassword;
   final Future<void> Function(String path, {String? password}) onOpenArchive;
   final VoidCallback onJumpToInspector;
+  final VerifyResult? initialVerify;
 
   const ExtractBrowseTab({
     super.key,
@@ -23,6 +24,7 @@ class ExtractBrowseTab extends StatefulWidget {
     required this.currentPassword,
     required this.onOpenArchive,
     required this.onJumpToInspector,
+    this.initialVerify,
   });
 
   @override
@@ -39,6 +41,7 @@ class _ExtractBrowseTabState extends State<ExtractBrowseTab> {
   @override
   void initState() {
     super.initState();
+    _lastVerify = widget.initialVerify;
     _initDefaultDest();
   }
 

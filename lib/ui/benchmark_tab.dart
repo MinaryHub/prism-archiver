@@ -8,8 +8,9 @@ import 'path_browser_dialog.dart';
 
 class BenchmarkLabTab extends StatefulWidget {
   final AppStrings s;
+  final BenchmarkResult? initialResult;
 
-  const BenchmarkLabTab({super.key, required this.s});
+  const BenchmarkLabTab({super.key, required this.s, this.initialResult});
 
   @override
   State<BenchmarkLabTab> createState() => _BenchmarkLabTabState();
@@ -18,6 +19,12 @@ class BenchmarkLabTab extends StatefulWidget {
 class _BenchmarkLabTabState extends State<BenchmarkLabTab> {
   final List<String> _customInputs = [];
   BenchmarkResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _result = widget.initialResult;
+  }
 
   Future<void> _pickBenchFile() async {
     try {

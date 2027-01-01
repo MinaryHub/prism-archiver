@@ -10,8 +10,18 @@ import 'ui/create_tab.dart';
 import 'ui/extract_tab.dart';
 import 'ui/inspector_tab.dart';
 import 'ui/path_browser_dialog.dart';
+import 'ui/screenshot_harness.dart';
+import 'ui/version_dialog.dart';
+import 'version/auto_updater.dart';
+import 'version/version_manager.dart';
 
 void main(List<String> args) {
+  final captureIdx = args.indexOf('--capture-screenshots');
+  if (captureIdx >= 0 && captureIdx + 1 < args.length) {
+    runApp(ScreenshotCaptureApp(outputDir: args[captureIdx + 1]));
+    return;
+  }
+
   String? initialArchive;
   for (final arg in args) {
     final trimmed = arg.trim();
@@ -30,8 +40,13 @@ void main(List<String> args) {
 
 class PrismArchiverApp extends StatelessWidget {
   final String? initialArchivePath;
+  final bool enableAutoUpdateCheck;
 
-  const PrismArchiverApp({super.key, this.initialArchivePath});
+  const PrismArchiverApp({
+    super.key,
+    this.initialArchivePath,
+    this.enableAutoUpdateCheck = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,15 +81,23 @@ class PrismArchiverApp extends StatelessWidget {
           centerTitle: false,
         ),
       ),
-      home: PrismHomeShell(initialArchivePath: initialArchivePath),
+      home: PrismHomeShell(
+        initialArchivePath: initialArchivePath,
+        enableAutoUpdateCheck: enableAutoUpdateCheck,
+      ),
     );
   }
 }
 
 class PrismHomeShell extends StatefulWidget {
   final String? initialArchivePath;
+  final bool enableAutoUpdateCheck;
 
-  const PrismHomeShell({super.key, this.initialArchivePath});
+  const PrismHomeShell({
+    super.key,
+    this.initialArchivePath,
+    this.enableAutoUpdateCheck = true,
+  });
 
   @override
   State<PrismHomeShell> createState() => _PrismHomeShellState();
@@ -85,6 +108,7 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
   bool _korean = true;
   ArchiveInspection? _currentInspection;
   String? _currentPassword;
+  UpdateCheckResult? _latestUpdate;
   late final bool _nativeReady;
   late final String _engineVersion;
 
@@ -100,6 +124,29 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
         _openArchiveWithPasswordPrompt(widget.initialArchivePath!);
       });
     }
+
+    if (widget.enableAutoUpdateCheck) {
+      Future<void>.delayed(const Duration(seconds: 1), () async {
+        final res = await AutoUpdaterService.checkForUpdate();
+        if (mounted && res.success) {
+          setState(() => _latestUpdate = res);
+        }
+      });
+    }
+  }
+
+  void _openVersionDialog() {
+    final s = AppStrings(_korean);
+    showDialog<void>(
+      context: context,
+      builder: (_) => VersionUpdateDialog(
+        s: s,
+        initialUpdateResult: _latestUpdate,
+        onUpdateChecked: (res) {
+          if (mounted) setState(() => _latestUpdate = res);
+        },
+      ),
+    );
   }
 
   Future<void> _openArchiveWithPasswordPrompt(
@@ -163,6 +210,7 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
   Widget build(BuildContext context) {
     final s = AppStrings(_korean);
     final wide = MediaQuery.of(context).size.width >= 840;
+    final hasUpdate = _latestUpdate?.hasUpdate == true;
 
     final destinations = [
       (
@@ -219,8 +267,10 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
                 'assets/icon/app_icon.png',
                 width: 30,
                 height: 30,
-                errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.change_history_rounded, color: Color(0xFF38BDF8)),
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.change_history_rounded,
+                  color: Color(0xFF38BDF8),
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -251,6 +301,53 @@ class _PrismHomeShellState extends State<PrismHomeShell> {
           ],
         ),
         actions: [
+          Tooltip(
+            message: s.t('버전관리 및 업데이트 확인', 'Version Manager & Updates'),
+            child: InkWell(
+              onTap: _openVersionDialog,
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: hasUpdate
+                      ? const Color(0xFF0E7490).withValues(alpha: 0.5)
+                      : const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: hasUpdate
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white24,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (hasUpdate)
+                      Container(
+                        width: 7,
+                        height: 7,
+                        margin: const EdgeInsets.only(right: 5),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF4ADE80),
+                        ),
+                      )
+                    else
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.system_update_alt_rounded,
+                            size: 13, color: Color(0xFF7DD3FC)),
+                      ),
+                    const Text(
+                      'v${AppVersionInfo.currentVersion}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           TextButton.icon(
             onPressed: () => setState(() => _korean = !_korean),
             icon: const Icon(Icons.translate_rounded, size: 18),

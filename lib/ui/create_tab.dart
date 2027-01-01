@@ -12,11 +12,17 @@ import 'path_browser_dialog.dart';
 class CreateArchiveTab extends StatefulWidget {
   final AppStrings s;
   final void Function(String archivePath, String? password) onOpenCreatedArchive;
+  final List<String> initialInputs;
+  final CreateResult? initialResult;
+  final bool initialEncrypt;
 
   const CreateArchiveTab({
     super.key,
     required this.s,
     required this.onOpenCreatedArchive,
+    this.initialInputs = const [],
+    this.initialResult,
+    this.initialEncrypt = false,
   });
 
   @override
@@ -38,7 +44,14 @@ class _CreateArchiveTabState extends State<CreateArchiveTab> {
   @override
   void initState() {
     super.initState();
-    _initDefaultOutput();
+    _inputs.addAll(widget.initialInputs);
+    _lastResult = widget.initialResult;
+    _encrypt = widget.initialEncrypt;
+    if (widget.initialResult != null) {
+      _outputCtrl.text = widget.initialResult!.outputPath;
+    } else {
+      _initDefaultOutput();
+    }
   }
 
   Future<void> _initDefaultOutput() async {

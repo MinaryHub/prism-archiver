@@ -16,7 +16,7 @@ STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 
 APPDIR="${STAGE_DIR}/PRISM-Archiver.AppDir"
-mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/lib" "${APPDIR}/usr/share/icons/hicolor/512x512/apps"
+mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/lib" "${APPDIR}/usr/share/icons/hicolor/512x512/apps" "${APPDIR}/usr/share/icons/hicolor/scalable/apps"
 
 cp -a "${BUNDLE_DIR}/." "${APPDIR}/usr/bin/"
 chmod 755 "${APPDIR}/usr/bin/prism_archiver"
@@ -26,6 +26,9 @@ chmod 755 "${APPDIR}/usr/bin/prism-archiver-cli"
 cp "${ROOT_DIR}/assets/icon/app_icon.png" "${APPDIR}/prism-archiver.png"
 cp "${ROOT_DIR}/assets/icon/app_icon.png" "${APPDIR}/.DirIcon"
 cp "${ROOT_DIR}/assets/icon/app_icon.png" "${APPDIR}/usr/share/icons/hicolor/512x512/apps/prism-archiver.png"
+if [ -f "${ROOT_DIR}/logo/mark.svg" ]; then
+  cp "${ROOT_DIR}/logo/mark.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/prism-archiver.svg"
+fi
 
 cat > "${APPDIR}/prism-archiver.desktop" <<'EOF'
 [Desktop Entry]

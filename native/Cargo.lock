@@ -317,7 +317,7 @@ version = "1.1.0"
 
 [[package]]
 name = "prism_archiver_core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "aes-gcm",
  "getrandom",

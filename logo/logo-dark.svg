@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <defs>
+    <linearGradient id="bgBadge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070D1F"/>
+      <stop offset="100%" stop-color="#102042"/>
+    </linearGradient>
+    <linearGradient id="fL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="fR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="fB" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="wordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" rx="28" fill="#070D1F"/>
+
+  <!-- Icon Badge -->
+  <g transform="translate(56, 48)">
+    <rect width="264" height="264" rx="58" fill="url(#bgBadge)" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="4"/>
+    <g transform="scale(0.2578)">
+      <polygon points="0,582 372,462 392,500 0,636" fill="#E0F2FE" opacity="0.9"/>
+      <polygon points="616,422 1024,330 1024,386 632,456" fill="#FF5470"/>
+      <polygon points="632,456 1024,412 1024,468 648,490" fill="#FFB84D"/>
+      <polygon points="648,490 1024,496 1024,552 664,524" fill="#34D399"/>
+      <polygon points="664,524 1024,580 1024,636 680,558" fill="#38BDF8"/>
+      <polygon points="680,558 1024,664 1024,720 696,592" fill="#A78BFA"/>
+      <polygon points="512,162 204,782 512,664" fill="url(#fL)"/>
+      <polygon points="512,162 820,782 512,664" fill="url(#fR)"/>
+      <polygon points="204,782 512,664 820,782" fill="url(#fB)"/>
+      <path d="M446,472 L512,522 L578,472" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M462,556 L512,596 L562,556" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+      <polygon points="512,162 204,782 820,782" fill="none" stroke="#E0F2FE" stroke-width="14" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="366" y="176" font-family="'Noto Sans CJK KR', 'Inter', 'Segoe UI', sans-serif" font-size="108" font-weight="800" letter-spacing="-2">
+    <tspan fill="url(#wordGrad)">PRISM</tspan>
+    <tspan fill="#F8FAFC" dx="18" font-weight="700">Archiver</tspan>
+  </text>
+  <!-- Spectral underline bar -->
+  <g transform="translate(368, 208)">
+    <rect x="0" y="0" width="90" height="6" rx="3" fill="#FF5470"/>
+    <rect x="98" y="0" width="90" height="6" rx="3" fill="#FFB84D"/>
+    <rect x="196" y="0" width="90" height="6" rx="3" fill="#34D399"/>
+    <rect x="294" y="0" width="90" height="6" rx="3" fill="#38BDF8"/>
+    <rect x="392" y="0" width="90" height="6" rx="3" fill="#A78BFA"/>
+  </g>
+  <text x="368" y="266" font-family="'Noto Sans CJK KR', 'Inter', 'Segoe UI', sans-serif" font-size="24" font-weight="600" letter-spacing="2.2" fill="#94A3B8">
+    LOSSLESS COMPRESSION STUDIO · .prism / .prsm / .zip
+  </text>
+</svg>

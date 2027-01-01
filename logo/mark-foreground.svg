@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+  <defs>
+    <linearGradient id="beamIn" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="55%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="facetLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="48%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="facetRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="facetBase" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="glassEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <filter id="fgGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Centered inside 66/108 adaptive safe zone (x: 84..348, y: 84..348) -->
+  <g transform="translate(216 216) scale(0.285) translate(-512 -500)">
+    <g filter="url(#fgGlow)">
+      <polygon points="40,575 372,462 392,500 40,625" fill="url(#beamIn)"/>
+      <polygon points="616,422 984,344 984,394 632,456" fill="#FF5470"/>
+      <polygon points="632,456 984,422 984,472 648,490" fill="#FFB84D"/>
+      <polygon points="648,490 984,500 984,550 664,524" fill="#34D399"/>
+      <polygon points="664,524 984,578 984,628 680,558" fill="#38BDF8"/>
+      <polygon points="680,558 984,656 984,706 696,592" fill="#A78BFA"/>
+    </g>
+    <polygon points="512,162 204,782 512,664" fill="url(#facetLeft)"/>
+    <polygon points="512,162 820,782 512,664" fill="url(#facetRight)"/>
+    <polygon points="204,782 512,664 820,782" fill="url(#facetBase)"/>
+    <polygon points="512,196 368,510 512,458" fill="#FFFFFF" opacity="0.22"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" opacity="0.94">
+      <path d="M446,472 L512,522 L578,472" stroke-width="22"/>
+      <path d="M462,556 L512,596 L562,556" stroke-width="20" opacity="0.82"/>
+    </g>
+    <polygon points="512,162 204,782 820,782" fill="none" stroke="url(#glassEdge)" stroke-width="16" stroke-linejoin="round"/>
+    <line x1="512" y1="162" x2="512" y2="664" stroke="#FFFFFF" stroke-width="8" stroke-opacity="0.75"/>
+    <circle cx="512" cy="166" r="15" fill="#FFFFFF"/>
+  </g>
+</svg>

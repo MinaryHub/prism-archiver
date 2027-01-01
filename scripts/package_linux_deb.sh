@@ -20,7 +20,11 @@ mkdir -p \
   "${STAGE_DIR}/usr/bin" \
   "${STAGE_DIR}/usr/share/applications" \
   "${STAGE_DIR}/usr/share/mime/packages" \
-  "${STAGE_DIR}/usr/share/icons/hicolor/512x512/apps"
+  "${STAGE_DIR}/usr/share/icons/hicolor/64x64/apps" \
+  "${STAGE_DIR}/usr/share/icons/hicolor/128x128/apps" \
+  "${STAGE_DIR}/usr/share/icons/hicolor/256x256/apps" \
+  "${STAGE_DIR}/usr/share/icons/hicolor/512x512/apps" \
+  "${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps"
 
 cp -a "${BUNDLE_DIR}/." "${STAGE_DIR}/opt/prism-archiver/"
 chmod 755 "${STAGE_DIR}/opt/prism-archiver/prism_archiver"
@@ -36,6 +40,24 @@ chmod 755 "${STAGE_DIR}/usr/bin/prism-archiver"
 
 cp "${ROOT_DIR}/assets/icon/app_icon.png" \
   "${STAGE_DIR}/usr/share/icons/hicolor/512x512/apps/prism-archiver.png"
+if [ -f "${ROOT_DIR}/logo/mark.svg" ]; then
+  cp "${ROOT_DIR}/logo/mark.svg" \
+    "${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps/prism-archiver.svg"
+fi
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "${ROOT_DIR}/assets/icon/app_icon.png" "${STAGE_DIR}/usr/share/icons/hicolor" <<'PYEOF' || true
+import sys
+from pathlib import Path
+try:
+    from PIL import Image
+except Exception:
+    sys.exit(0)
+src = Image.open(sys.argv[1]).convert("RGBA")
+base = Path(sys.argv[2])
+for sz in (64, 128, 256):
+    src.resize((sz, sz), Image.Resampling.LANCZOS).save(base / f"{sz}x{sz}" / "apps" / "prism-archiver.png", optimize=True)
+PYEOF
+fi
 
 cat > "${STAGE_DIR}/usr/share/applications/prism-archiver.desktop" <<'EOF'
 [Desktop Entry]

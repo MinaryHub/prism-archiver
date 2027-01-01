@@ -1,7 +1,15 @@
-# PRISM Archiver (`PRISM 압축`)
+<p align="center">
+  <img src="logo/png/logo-dark.png" alt="PRISM Archiver" width="620" />
+</p>
+
+# PRISM Archiver (`PRISM 압축`) v1.1.0
 
 > 차세대 무손실 데이터 압축 엔진 **[MinaryHub/PRISM](https://github.com/MinaryHub/PRISM)** (`prism-codec v1.1.0`)으로 만든 크로스플랫폼 압축 및 풀기 프로그램
-> **Windows · Linux · Android** 공식 설치파일 제공 · `.prism` / `.prsm` / `.zip` · AES-256-GCM 암호화
+> **Windows · Linux · Android** 공식 설치파일 & Google Play `.aab` 제공 · `.prism` / `.prsm` / `.zip` · AES-256-GCM 암호화 · 인앱 자동 업데이트
+
+<p align="center">
+  <img src="screenshots/ko/play-feature-graphic-1024x500.png" alt="PRISM Archiver Feature Graphic" width="760" />
+</p>
 
 ---
 
@@ -11,16 +19,16 @@
    - **솔리드(Solid) 모드**: 유사 확장자 파일을 자동 군집화해 PRISM ASTD + CM-ARC 압축률을 극대화
    - **독립(Independent) 모드**: 파일별 독립 `.prsm` 프레임으로 빠른 선택 추출 지원
    - **AES-256-GCM 암호화**: PBKDF2-HMAC-SHA256 (200,000회) 키 파생으로 디렉터리 인덱스와 데이터를 모두 암호화·인증
-2. **PRISM 단일 파일 스트림 (`.prsm`)**
+2. **PRISM 단일 파일 스트림 (`.prsm`) & 표준 ZIP (`.zip`)**
    - `MinaryHub/PRISM` v1.1.0 개발자 SDK(C++, Rust, Java, C#, Python) 및 CLI와 100% 비트 호환
-3. **표준 ZIP (`.zip`) 완벽 지원**
    - 일반 `.zip` 아카이브 생성, 내부 파일 검색, 선택 해제, CRC32 무결성 검증
-4. **PRISM 블록 인스펙터 & 실시간 벤치마크**
-   - PRISM 엔진이 블록별로 선택한 구조 변환(`Tabular`, `JsonSkeleton`, `Float32Pred`, `BwtMtf`, `LexDict`, `X86Bcj`)과 엔트로피 백엔드(`CM-ARC-Ultra`, `CM-ARC-Lite`, `LZ-rANS`), BPB, CRC32를 시각화
+3. **PRISM 블록 인스펙터 & 실시간 벤치마크**
+   - 블록별 구조 변환(`Tabular`, `JsonSkeleton`, `Float32Pred`, `BwtMtf`, `LexDict`, `X86Bcj`), 엔트로피 백엔드(`CM-ARC`, `LZ-rANS`), BPB, CRC32 시각화
    - 내 파일 또는 내장 혼합 코퍼스로 `PRISM -1 / -3 / -9` vs `ZIP (Deflate)` 실시간 비교
-5. **보안 & 무결성**
-   - Zip-Slip (`../`, 절대경로, 드라이브 경로) 경로 탈출 원천 차단
-   - 파일별 IEEE CRC32 + PRISM 64-bit 프레임 해시 검증
+4. **버전관리 및 SHA-256 자동 업데이트 (`v1.1.0+`)**
+   - 상단 `v1.1.0` 배지에서 GitHub Releases 최신 버전 확인, OS 맞춤 설치파일 자동 매칭, `SHA256SUMS.txt` 무결성 검증 및 원클릭 업데이트
+   - Android 네이티브 `PackageInstaller` 세션 API 기반 앱 내 APK 업데이트 지원
+   - 단일 진실 원천(SSOT) 버전 관리: `python3 scripts/bump_version.py <X.Y.Z>` & CI 태그 일관성 검증
 
 ---
 
@@ -28,12 +36,22 @@
 
 | 플랫폼 | 설치파일 | 설치 방법 |
 |---|---|---|
-| **Windows (x64)** | `PRISM-Archiver-1.0.0-windows-x64-setup.exe` | 설치 마법사 실행 (`.prism`/`.prsm` 파일 연결 지원) |
-| **Windows (포터블)** | `PRISM-Archiver-1.0.0-windows-x64-portable.zip` | 압축 해제 후 `prism_archiver.exe` 실행 |
-| **Linux (Debian/Ubuntu)** | `PRISM-Archiver-1.0.0-linux-amd64.deb` | `sudo apt install ./PRISM-Archiver-1.0.0-linux-amd64.deb` |
-| **Linux (AppImage)** | `PRISM-Archiver-1.0.0-linux-x86_64.AppImage` | `chmod +x *.AppImage && ./PRISM-Archiver-1.0.0-linux-x86_64.AppImage` |
-| **Linux (tar.gz)** | `PRISM-Archiver-1.0.0-linux-x86_64.tar.gz` | 압축 해제 후 `./prism_archiver` 실행 |
-| **Android (APK)** | `PRISM-Archiver-1.0.0-android.apk` | 기기에서 APK 설치 (arm64-v8a & x86_64 네이티브 Rust 엔진 내장) |
+| **Windows (x64 설치형)** | `PRISM-Archiver-1.1.0-windows-x64-setup.exe` | 설치 마법사 실행 (`.prism`/`.prsm` 파일 연결 지원) |
+| **Windows (포터블)** | `PRISM-Archiver-1.1.0-windows-x64-portable.zip` | 압축 해제 후 `prism_archiver.exe` 실행 |
+| **Linux (Debian/Ubuntu)** | `PRISM-Archiver-1.1.0-linux-amd64.deb` | `sudo apt install ./PRISM-Archiver-1.1.0-linux-amd64.deb` |
+| **Linux (AppImage)** | `PRISM-Archiver-1.1.0-linux-x86_64.AppImage` | `chmod +x *.AppImage && ./PRISM-Archiver-1.1.0-linux-x86_64.AppImage` |
+| **Linux (tar.gz)** | `PRISM-Archiver-1.1.0-linux-x86_64.tar.gz` | 압축 해제 후 `./prism_archiver` 실행 |
+| **Android (APK)** | `PRISM-Archiver-1.1.0-android.apk` | 기기에서 APK 설치 (영구 릴리즈 키스토어 서명, `arm64-v8a` & `x86_64` 내장) |
+| **Android (Google Play)** | `PRISM-Archiver-1.1.0-android-playstore.aab` | Google Play Console 업로드용 공식 App Bundle |
+
+---
+
+## 브랜드 아이콘 & 앱 스토어 등록 에셋
+
+- **로고 & 아이콘 패키지**: [`logo/`](logo/README.md) (`mark.svg`, `mark-playstore.svg`, `mark-foreground.svg`, `logo-dark/light.svg`, `png/`)
+- **스토어 등록용 스크린샷 & 그래픽**: [`screenshots/`](screenshots/README.md) (`app-icon-512.png`, `play-feature-graphic-1024x500.png`, EN/KO 데스크톱 `1920×1080` · `2880×1800`, Android 폰 `1080×1920`, 태블릿 `1920×1200`)
+- **스토어 등록 문구 (한/영)**: [`docs/STORE_LISTING_KO_EN.md`](docs/STORE_LISTING_KO_EN.md)
+- **변경 이력**: [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
@@ -46,12 +64,9 @@ prism-archiver-cli compress backup.prism ./my_folder -l 3 -p "MyPassword"
 # 아카이브 목록 및 PRISM 블록 텔레메트리 확인
 prism-archiver-cli inspect backup.prism -p "MyPassword"
 
-# 무결성 검증
+# 무결성 검증 & 해제
 prism-archiver-cli verify backup.prism -p "MyPassword"
-
-# 전체 또는 특정 파일만 선택 해제
 prism-archiver-cli extract backup.prism ./restored -p "MyPassword"
-prism-archiver-cli extract backup.prism ./restored -p "MyPassword" -s my_folder/data.csv
 
 # PRISM vs ZIP 벤치마크
 prism-archiver-cli bench ./my_folder
@@ -59,18 +74,20 @@ prism-archiver-cli bench ./my_folder
 
 ---
 
-## 소스 빌드 방법
+## 버전관리 & 소스 빌드
 
 ```bash
-# 1. Rust 네이티브 FFI 라이브러리 & CLI 빌드 및 테스트
+# 새 버전 일괄 동기화 (VERSION, pubspec.yaml, Cargo.toml, ffi.rs, version_manager.dart, README.md)
+python3 scripts/bump_version.py 1.2.0
+python3 scripts/bump_version.py --check --tag v1.2.0
+
+# Rust 엔진 테스트 & 빌드
 cargo test --manifest-path native/Cargo.toml --release
 cargo build --manifest-path native/Cargo.toml --release
 
-# 2. Flutter 앱 테스트 & 빌드 (Linux 예시)
-flutter pub get
-flutter test
+# Flutter 테스트 & Linux 릴리즈 빌드
+flutter pub get && flutter analyze && flutter test
 flutter build linux --release
-cp native/target/release/libprism_archiver_ffi.so build/linux/x64/release/bundle/lib/
 ```
 
 ## License
